@@ -137,12 +137,13 @@ jobs:
             git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
           fi
 
-          # Convert vulkan_radeon target to static_library in Mesa 26.0.8
+          # Replace shared_module/library in src/amd/vulkan/meson.build regardless of formatting
           python3 -c '
-          import re, pathlib
+          import pathlib
           p = pathlib.Path("'"$PSB"'/src/mesa/src/amd/vulkan/meson.build")
           txt = p.read_text()
-          txt = re.sub(r"\b(shared_module|shared_library|library)\s*\(\s*([\x27\"]vulkan_radeon[\x27\"])", r"static_library(\2", txt)
+          for fn in ("shared_module(", "shared_library(", "library("):
+              txt = txt.replace(fn, "static_library(")
           p.write_text(txt)
           '
 
@@ -168,3 +169,4 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
+ 
