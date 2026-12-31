@@ -74,7 +74,7 @@ jobs:
             rpcs3-build/src/libdrm
             rpcs3-build/build/mesa
             rpcs3-build/build/deps
-          key: ps4-rpcs3-sysroot-v2-${{ hashFiles('repo/toolchain/**', 'repo/scripts/build-deps.sh', 'repo/scripts/build-mesa.sh', 'repo/scripts/build-llvm.sh') }}
+          key: ps4-rpcs3-sysroot-v3-${{ hashFiles('repo/toolchain/**', 'repo/scripts/build-deps.sh', 'repo/scripts/build-mesa.sh', 'repo/scripts/build-llvm.sh') }}
 
       - name: 5. Prepare Build Tree, Python Venv, and Mesa/libdrm Sources
         run: |
@@ -83,8 +83,8 @@ jobs:
 
           if [ ! -d "$PSB/mesa-venv" ]; then
             python3 -m venv "$PSB/mesa-venv"
-            "$PSB/mesa-venv/bin/pip" install --upgrade pip meson mako pyyaml
           fi
+          "$PSB/mesa-venv/bin/pip" install --upgrade pip meson mako pyyaml packaging setuptools
 
           ln -sf /usr/bin/glslangValidator "$PSB/host-tools/bin/glslangValidator"
 
