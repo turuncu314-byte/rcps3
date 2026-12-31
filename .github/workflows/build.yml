@@ -161,14 +161,17 @@ jobs:
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
 
-          # Provide PS4 vm/vm_param.h, FreeBSD constants (SHM_ANON, VM_OVERCOMMIT, mmap/madvise flags), sys headers, and dummy GL headers
+          # Provide PS4 vm/vm_param.h, FreeBSD constants, sys headers, and dummy GL headers
           mkdir -p "$PS4_SYSROOT/include/vm" "$PS4_SYSROOT/include/GL" "$PS4_SYSROOT/include/sys"
-          printf "#pragma once\n#include <sys/types.h>\n#include <fcntl.h>\n#ifndef PAGE_SIZE\n#define PAGE_SIZE 16384\n#endif\n#ifndef MAP_ALIGNED_SUPER\n#define MAP_ALIGNED_SUPER 0\n#endif\n#ifndef MAP_NOCORE\n#define MAP_NOCORE 0\n#endif\n#ifndef MAP_PREFAULT_READ\n#define MAP_PREFAULT_READ 0\n#endif\n#ifndef MAP_ANON\n#define MAP_ANON 0x1000\n#endif\n#ifndef MAP_ANONYMOUS\n#define MAP_ANONYMOUS MAP_ANON\n#endif\n#ifndef MADV_HUGEPAGE\n#define MADV_HUGEPAGE 0\n#endif\n#ifndef MADV_NOHUGEPAGE\n#define MADV_NOHUGEPAGE 0\n#endif\n#ifndef MADV_DONTDUMP\n#define MADV_DONTDUMP 0\n#endif\n#ifndef MADV_DODUMP\n#define MADV_DODUMP 0\n#endif\n#ifndef SHM_ANON\n#define SHM_ANON ((char *)1)\n#endif\n#ifndef VM_OVERCOMMIT\n#define VM_OVERCOMMIT 15\n#endif\n#ifndef CTL_VM\n#define CTL_VM 2\n#endif\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint shm_open(const char *, int, mode_t);\nint shm_unlink(const char *);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/vm/vm_param.h"
+          printf "#pragma once\n#include <sys/types.h>\n#include <fcntl.h>\n#ifndef PAGE_SIZE\n#define PAGE_SIZE 16384\n#endif\n#ifndef MAP_ALIGNED_SUPER\n#define MAP_ALIGNED_SUPER 0\n#endif\n#ifndef MAP_NOCORE\n#define MAP_NOCORE 0\n#endif\n#ifndef MAP_PREFAULT_READ\n#define MAP_PREFAULT_READ 0\n#endif\n#ifndef MAP_ANON\n#define MAP_ANON 0x1000\n#endif\n#ifndef MAP_ANONYMOUS\n#define MAP_ANONYMOUS MAP_ANON\n#endif\n#ifndef MADV_HUGEPAGE\n#define MADV_HUGEPAGE 0\n#endif\n#ifndef MADV_NOHUGEPAGE\n#define MADV_NOHUGEPAGE 0\n#endif\n#ifndef MADV_DONTDUMP\n#define MADV_DONTDUMP 0\n#endif\n#ifndef MADV_DODUMP\n#define MADV_DODUMP 0\n#endif\n#ifndef SHM_ANON\n#define SHM_ANON ((char *)1)\n#endif\n#ifndef VM_OVERCOMMIT\n#define VM_OVERCOMMIT 15\n#endif\n#ifndef CTL_VM\n#define CTL_VM 2\n#endif\n#ifndef CTL_KERN\n#define CTL_KERN 1\n#endif\n#ifndef KERN_PROC\n#define KERN_PROC 14\n#endif\n#ifndef KERN_PROC_PID\n#define KERN_PROC_PID 1\n#endif\n#ifndef KERN_PROC_INC_THREAD\n#define KERN_PROC_INC_THREAD 0x10\n#endif\n#ifndef PRIO_PROCESS\n#define PRIO_PROCESS 0\n#endif\n#ifndef RLIMIT_AS\n#define RLIMIT_AS 10\n#endif\n#ifndef RLIMIT_MEMLOCK\n#define RLIMIT_MEMLOCK 6\n#endif\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint shm_open(const char *, int, mode_t);\nint shm_unlink(const char *);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/vm/vm_param.h"
 
-          [ -f "$PS4_SYSROOT/include/sys/sysctl.h" ] || printf "#pragma once\n#include <stddef.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint sysctl(const int *, unsigned int, void *, size_t *, const void *, size_t);\nint sysctlbyname(const char *, void *, size_t *, const void *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/sysctl.h"
-          printf "#pragma once\n#include <sys/types.h>\n#ifndef u_int\ntypedef unsigned int u_int;\n#endif\n#ifndef KERN_PROC\n#define KERN_PROC 14\n#define KERN_PROC_PID 1\n#endif\nstruct kinfo_proc {\n\tint ki_structsize;\n\tint ki_layout;\n\tvoid *ki_args;\n\tvoid *ki_paddr;\n\tvoid *ki_addr;\n\tvoid *ki_tracep;\n\tvoid *ki_textvp;\n\tvoid *ki_fd;\n\tvoid *ki_vmspace;\n\tvoid *ki_wchan;\n\tpid_t ki_pid;\n\tpid_t ki_ppid;\n\tpid_t ki_pgid;\n\tpid_t ki_tpgid;\n\tpid_t ki_sid;\n\tpid_t ki_tsid;\n\tshort ki_jobc;\n\tshort ki_spare_short1;\n\tunsigned int ki_tdev;\n\tchar ki_dummy[512];\n};\n" > "$PS4_SYSROOT/include/sys/user.h"
-          [ -f "$PS4_SYSROOT/include/sys/thr.h" ] || printf "#pragma once\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint thr_self(long *id);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/thr.h"
-          [ -f "$PS4_SYSROOT/include/pthread_np.h" ] || printf "#pragma once\n#include <pthread.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nvoid pthread_set_name_np(pthread_t, const char *);\nvoid pthread_get_name_np(pthread_t, char *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/pthread_np.h"
+          printf "#pragma once\n#include <stddef.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint sysctl(const int *, unsigned int, void *, size_t *, const void *, size_t);\nint sysctlbyname(const char *, void *, size_t *, const void *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/sysctl.h"
+
+          printf "#pragma once\n#include <sys/types.h>\n#include <sys/time.h>\n#ifndef u_int\ntypedef unsigned int u_int;\n#endif\n#ifndef u_long\ntypedef unsigned long u_long;\n#endif\n#ifndef u_short\ntypedef unsigned short u_short;\n#endif\n#ifndef u_char\ntypedef unsigned char u_char;\n#endif\n#ifndef fixpt_t\ntypedef unsigned int fixpt_t;\n#endif\n#ifndef segsz_t\ntypedef long segsz_t;\n#endif\n#ifndef lwpid_t\ntypedef int lwpid_t;\n#endif\n#ifndef KERN_PROC\n#define KERN_PROC 14\n#define KERN_PROC_PID 1\n#define KERN_PROC_INC_THREAD 0x10\n#endif\nstruct kinfo_proc {\n\tint ki_structsize;\n\tint ki_layout;\n\tvoid *ki_args;\n\tvoid *ki_paddr;\n\tvoid *ki_addr;\n\tvoid *ki_tracep;\n\tvoid *ki_textvp;\n\tvoid *ki_fd;\n\tvoid *ki_vmspace;\n\tvoid *ki_wchan;\n\tpid_t ki_pid;\n\tpid_t ki_ppid;\n\tpid_t ki_pgid;\n\tpid_t ki_tpgid;\n\tpid_t ki_sid;\n\tpid_t ki_tsid;\n\tshort ki_jobc;\n\tshort ki_spare_short1;\n\tunsigned int ki_tdev;\n\tchar ki_stat;\n\tchar ki_nice;\n\tchar ki_lock;\n\tchar ki_rqindex;\n\tu_char ki_oncpu;\n\tu_char ki_lastcpu;\n\tchar ki_tdname[17];\n\tchar ki_wmesg[9];\n\tchar ki_login[18];\n\tchar ki_lockname[9];\n\tchar ki_comm[20];\n\tchar ki_emul[17];\n\tsegsz_t ki_size;\n\tsegsz_t ki_rssize;\n\tsegsz_t ki_swrss;\n\tsegsz_t ki_tsize;\n\tsegsz_t ki_dsize;\n\tsegsz_t ki_ssize;\n\tu_short ki_xstat;\n\tu_short ki_acflag;\n\tfixpt_t ki_pctcpu;\n\tu_int ki_estcpu;\n\tu_int ki_slptime;\n\tu_int ki_swtime;\n\tu_int ki_cow;\n\tunsigned long long ki_runtime;\n\tstruct timeval ki_start;\n\tstruct timeval ki_childtime;\n\tlong ki_flag;\n\tlong ki_kiflag;\n\tint ki_traceflag;\n\tlwpid_t ki_tid;\n\tint ki_numthreads;\n\tchar ki_dummy[256];\n};\n" > "$PS4_SYSROOT/include/sys/user.h"
+
+          printf "#pragma once\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint thr_self(long *id);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/thr.h"
+
+          printf "#pragma once\n#include <pthread.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nvoid pthread_set_name_np(pthread_t, const char *);\nvoid pthread_get_name_np(pthread_t, char *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/pthread_np.h"
 
           printf "#pragma once\ntypedef unsigned int GLenum;\ntypedef unsigned int GLuint;\ntypedef int GLint;\ntypedef int GLsizei;\ntypedef unsigned char GLboolean;\ntypedef float GLfloat;\ntypedef double GLdouble;\ntypedef void GLvoid;\n" > "$PS4_SYSROOT/include/GL/gl.h"
           cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glew.h"
@@ -176,7 +179,7 @@ jobs:
           cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glx.h"
           cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glext.h"
 
-          # Provide Elf32_Auxinfo globally in OpenOrbis elf.h (using lowercase Elf32_auxv_t)
+          # Provide Elf32_Auxinfo globally in OpenOrbis elf.h
           printf "\n#ifndef Elf32_Auxinfo\ntypedef Elf32_auxv_t Elf32_Auxinfo;\n#endif\n" | sudo tee -a /opt/pacbrew/ps4/openorbis/include/elf.h > /dev/null
 
           # Fix asmjit getpagesizes() missing on PS4 OpenOrbis cleanly
@@ -203,7 +206,12 @@ jobs:
             exit 1
           fi
 
-          ./scripts/build-rpcs3.sh
+          if ! ./scripts/build-rpcs3.sh 2>&1 | tee /tmp/build.log; then
+            echo "=== EXACT BUILD ERRORS ==="
+            grep -B 1 -A 4 "error:" /tmp/build.log | head -n 45 || true
+            exit 1
+          fi
+
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
 
       - name: 7. Upload PKG Artifact
