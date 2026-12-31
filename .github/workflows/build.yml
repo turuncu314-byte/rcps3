@@ -182,7 +182,11 @@ jobs:
 
           printf "#pragma once\n#include <pthread.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nvoid pthread_set_name_np(pthread_t, const char *);\nvoid pthread_get_name_np(pthread_t, char *, size_t);\nint pthread_attr_getstackaddr(const pthread_attr_t *attr, void **stackaddr);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/pthread_np.h"
 
-          # Fix Thread.cpp conflicting '#define cpu_set_t cpuset_t' (OpenOrbis pthread.h already defines struct cpu_set_t)
+          # Declare pthread_attr_getstackaddr directly in OpenOrbis pthread.h
+          printf "\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint pthread_attr_getstackaddr(const pthread_attr_t *attr, void **stackaddr);\n#ifdef __cplusplus\n}\n#endif\n" | sudo tee -a /opt/pacbrew/ps4/openorbis/include/pthread.h > /dev/null
+
+          # Define cpuset_t in OpenOrbis sched.h and remove conflicting macro in Thread.cpp
+          printf "\n#ifndef _CPUSET_T_DEFINED\n#define _CPUSET_T_DEFINED\ntypedef struct { unsigned long __bits[4]; } cpuset_t;\n#endif\n" | sudo tee -a /opt/pacbrew/ps4/openorbis/include/sched.h > /dev/null
           find "${{ github.workspace }}" -path "*/Utilities/Thread.cpp" -exec sed -i 's/#define cpu_set_t cpuset_t//g' {} +
 
           printf "#pragma once\ntypedef unsigned int GLenum;\ntypedef unsigned int GLuint;\ntypedef int GLint;\ntypedef int GLsizei;\ntypedef unsigned char GLboolean;\ntypedef float GLfloat;\ntypedef double GLdouble;\ntypedef void GLvoid;\n" > "$PS4_SYSROOT/include/GL/gl.h"
@@ -233,3 +237,4 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
+ 
