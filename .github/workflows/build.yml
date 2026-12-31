@@ -149,7 +149,7 @@ jobs:
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/qt6.cmake" -exec sh -c 'printf "set(Qt6_FOUND TRUE)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/libusb/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_libusb INTERFACE)\n" > "$1"' _ {} \;
+          find "${{ github.workspace }}" -path "*/3rdparty/libusb/CMakeLists.txt" -exec sh -c 'printf "add_library(usb-1.0-static INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/hidapi/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_hidapi INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/cubeb/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_cubeb INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/rtmidi/CMakeLists.txt" -exec sh -c 'printf "add_library(rtmidi INTERFACE)\n" > "$1"' _ {} \;
@@ -177,4 +177,3 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
- 
