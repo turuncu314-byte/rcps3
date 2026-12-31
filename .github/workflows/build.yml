@@ -126,12 +126,16 @@ jobs:
           "$PSB/mesa-venv/bin/pip" install -q --upgrade pip meson mako pyyaml packaging setuptools
           ln -sf /usr/bin/glslangValidator "$PSB/host-tools/bin/glslangValidator"
 
+          GH_HOST="github.com"
           GITLAB_HOST="gitlab.freedesktop.org"
-          curl -fsSL --retry 5 "https://${GITLAB_HOST}/mesa/mesa/-/archive/mesa-26.0.8/mesa-mesa-26.0.8.tar.gz" -o /tmp/mesa.tar.gz
+          curl -fsSL --retry 5 "https://${GH_HOST}/Mesa3D/mesa/archive/refs/tags/mesa-26.0.8.tar.gz" -o /tmp/mesa.tar.gz
           mkdir -p "$PSB/src/mesa" && tar -xzf /tmp/mesa.tar.gz -C "$PSB/src/mesa" --strip-components=1
 
-          curl -fsSL --retry 5 "https://${GITLAB_HOST}/mesa/drm/-/archive/libdrm-2.4.125/drm-libdrm-2.4.125.tar.gz" -o /tmp/libdrm.tar.gz
-          mkdir -p "$PSB/src/libdrm" && tar -xzf /tmp/libdrm.tar.gz -C "$PSB/src/libdrm" --strip-components=1
+          if curl -fsSL --retry 3 "https://${GH_HOST}/mesa3d/drm/archive/refs/tags/libdrm-2.4.125.tar.gz" -o /tmp/libdrm.tar.gz; then
+            mkdir -p "$PSB/src/libdrm" && tar -xzf /tmp/libdrm.tar.gz -C "$PSB/src/libdrm" --strip-components=1
+          else
+            git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
+          fi
 
           # Force static_library for libvulkan_radeon in Mesa 26.0.8
           sed -i 's/shared_module(/static_library(/g' "$PSB/src/mesa/src/amd/vulkan/meson.build"
