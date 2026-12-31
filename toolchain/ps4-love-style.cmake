@@ -187,8 +187,9 @@ string(FIND "${PS4_LINK_SCRIPT_TEXT}" "*(.data .data.*)" PS4_DATA_RULE_POS)
 if (PS4_DATA_RULE_POS EQUAL -1)
     message(FATAL_ERROR "Unexpected ${PS4_LINK_SCRIPT_IN}: no '*(.data .data.*)' rule for pb_defaults")
 endif ()
-string(REPLACE "*(.data .data.*)"
-    "*(.data .data.*)
+string( REPLACE "*(.data .data.*)"
+  "*(.data.rel.ro .data.rel.ro.*)
+   *(.data .data.*)
 		. = ALIGN(8);
 		__start_pb_defaults = .;
 		KEEP(*(pb_defaults))
