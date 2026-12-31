@@ -117,7 +117,20 @@ jobs:
             rpcs3-build/build/deps
           key: ps4-rpcs3-llvm-deps-v1-${{ hashFiles('repo/toolchain/**', 'repo/scripts/build-deps.sh', 'repo/scripts/build-llvm.sh') }}
 
-      - name: 4. Build Mesa RADV/GNM
+      - name: 4. Cache Mesa RADV/GNM
+        id: cache-mesa
+        uses: actions/cache@v4
+        with:
+          path: |
+            rpcs3-build/src/mesa
+            rpcs3-build/src/libdrm
+            rpcs3-build/build/mesa
+            rpcs3-build/mesa-venv
+            rpcs3-build/host-tools
+          key: ps4-rpcs3-mesa-v1-${{ hashFiles('repo/scripts/build-mesa.sh') }}
+
+      - name: 5. Build Mesa RADV/GNM
+        if: steps.cache-mesa.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf" "$PSB/host-tools/bin"
           ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
@@ -140,11 +153,21 @@ jobs:
           ./scripts/build-mesa.sh || true
           llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o")
 
-      - name: 5. Build & Package RPCS3 PKG
+      - name: 6. Build & Package RPCS3 PKG
         run: |
           set -o pipefail
+          mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf"
+          ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
+
+          # Provide dummy GL headers with basic typedefs in PS4 sysroot for compile-only RSX header checks
+          mkdir -p "$PS4_SYSROOT/include/GL"
+          printf "#pragma once\ntypedef unsigned int GLenum;\ntypedef unsigned int GLuint;\ntypedef int GLint;\ntypedef int GLsizei;\ntypedef unsigned char GLboolean;\ntypedef float GLfloat;\ntypedef double GLdouble;\ntypedef void GLvoid;\n" > "$PS4_SYSROOT/include/GL/gl.h"
+          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glew.h"
+          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glu.h"
+          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glx.h"
+          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glext.h"
 
           # Provide Elf32_Auxinfo globally in OpenOrbis elf.h (using lowercase Elf32_auxv_t)
           printf "\n#ifndef Elf32_Auxinfo\ntypedef Elf32_auxv_t Elf32_Auxinfo;\n#endif\n" | sudo tee -a /opt/pacbrew/ps4/openorbis/include/elf.h > /dev/null
@@ -176,7 +199,7 @@ jobs:
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
 
-      - name: 6. Upload PKG Artifact
+      - name: 7. Upload PKG Artifact
         uses: actions/upload-artifact@v4
         with:
           name: rpcs3-ps4-v${{ github.event.inputs.version }}
