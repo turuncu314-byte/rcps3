@@ -146,6 +146,10 @@ jobs:
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
 
+          # Provide Elf32_Auxinfo globally in OpenOrbis elf.h so abseil vdso_support.cc compiles cleanly
+          sudo sed -i 's/typedef Elf32_Sysinfo;/typedef struct { int a_type; union { long a_val; void *a_ptr; void (*a_fcn)(void); } a_un; } Elf32_Auxinfo;/' /opt/pacbrew/ps4/openorbis/include/elf.h || true
+          printf "\n#ifndef Elf32_Auxinfo\ntypedef Elf32_Auxv_t Elf32_Auxinfo;\n#endif\n" | sudo tee -a /opt/pacbrew/ps4/openorbis/include/elf.h > /dev/null
+
           # Neutralize all desktop-only 3rdparty & Qt6 checks and provide dummy INTERFACE targets
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
@@ -166,9 +170,6 @@ jobs:
             grep -A 6 "CMake Error" /tmp/cmake.log || true
             exit 1
           fi
-
-          # Patch abseil vdso_support.cc AFTER configure-rpcs3.sh fetches absl-src
-          find "${{ github.workspace }}" -name "vdso_support.cc" -exec sed -i '/using Elf32_Auxinfo/d' {} +
 
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
