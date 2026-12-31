@@ -75,6 +75,31 @@ jobs:
             ps4-rpcs3-mesa-v1-
             ps4-rpcs3-mesa-
 
+      - name: Build Mesa if Missing
+        run: |
+          if [ ! -f "$PSB/build/mesa/src/vulkan/runtime/vk_cmd_queue.h" ]; then
+            mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf" "$PSB/host-tools/bin"
+            ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
+
+            python3 -m venv "$PSB/mesa-venv"
+            "$PSB/mesa-venv/bin/pip" install -q --upgrade pip meson mako pyyaml packaging setuptools
+            ln -sf /usr/bin/glslangValidator "$PSB/host-tools/bin/glslangValidator"
+
+            GITLAB_HOST="gitlab.freedesktop.org"
+            [ -d "$PSB/src/mesa" ] || git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
+            [ -d "$PSB/src/libdrm" ] || git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
+
+            cd "$HOME/rpcs3"
+            chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
+            sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
+            sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
+
+            ./scripts/build-mesa.sh || true
+            echo "build src/amd/vulkan/libvulkan_radeon.a: phony src/amd/vulkan/libvulkan_radeon.so" >> "$PSB/build/mesa/build.ninja"
+            ./scripts/build-mesa.sh || true
+            llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o")
+          fi
+
       - name: Overlay, Patch, Configure, Build and Package
         run: |
           set -o pipefail
@@ -82,12 +107,6 @@ jobs:
           ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
           cd "$HOME/rpcs3"
           chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
-
-          if [ ! -f "$PSB/src/mesa/include/vulkan/vulkan_core.h" ]; then
-            rm -rf "$PSB/src/mesa"
-            GITLAB_HOST="gitlab.freedesktop.org"
-            git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
-          fi
 
           ./toolchain/rpcs3-overlay.sh
 
