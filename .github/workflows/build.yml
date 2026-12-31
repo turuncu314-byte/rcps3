@@ -126,22 +126,14 @@ jobs:
           "$PSB/mesa-venv/bin/pip" install -q --upgrade pip meson mako pyyaml packaging setuptools
           ln -sf /usr/bin/glslangValidator "$PSB/host-tools/bin/glslangValidator"
 
-          GH_HOST="github.com"
           GITLAB_HOST="gitlab.freedesktop.org"
-          curl -fsSL --retry 5 "https://${GH_HOST}/Mesa3D/mesa/archive/refs/tags/mesa-26.0.8.tar.gz" -o /tmp/mesa.tar.gz
-          mkdir -p "$PSB/src/mesa" && tar -xzf /tmp/mesa.tar.gz -C "$PSB/src/mesa" --strip-components=1
-
-          if curl -fsSL --retry 3 "https://${GH_HOST}/mesa3d/drm/archive/refs/tags/libdrm-2.4.125.tar.gz" -o /tmp/libdrm.tar.gz; then
-            mkdir -p "$PSB/src/libdrm" && tar -xzf /tmp/libdrm.tar.gz -C "$PSB/src/libdrm" --strip-components=1
-          else
-            git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
-          fi
+          git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
+          git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
 
           cd "$HOME/rpcs3"
           chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
           sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
           sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
-          sed -i 's|build_id="$(git -C "$MESA" rev-parse HEAD)"|build_id="mesa-26.0.8-ps4"|' ./scripts/build-mesa.sh
 
           # Run build-mesa.sh once to generate build.ninja, inject phony target into build.ninja, and re-run
           ./scripts/build-mesa.sh || true
