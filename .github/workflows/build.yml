@@ -133,12 +133,12 @@ jobs:
           git -C "$PSB/src/rpcs3" config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | grep -Ev "$skip" | xargs -r git -C "$PSB/src/rpcs3" submodule update --init --depth 1 --
           git -C "$PSB/src/rpcs3" apply "$HOME/rpcs3/patches/rpcs3-ps4.patch"
 
-          EXTRA_ARGS=""
+          EXTRA_ARGS=()
           if [ "${{ github.event.inputs.enable_lto }}" = "true" ]; then
-            EXTRA_ARGS="-DPS4_LTO=thin -DPS4_EXTRA_LINK_OPTIONS=-z norelro"
+            EXTRA_ARGS=("-DPS4_LTO=thin" "-DPS4_EXTRA_LINK_OPTIONS=-z norelro")
           fi
 
-          if ! ./scripts/configure-rpcs3.sh $EXTRA_ARGS 2>&1 | tee /tmp/cmake.log; then
+          if ! ./scripts/configure-rpcs3.sh "${EXTRA_ARGS[@]}" 2>&1 | tee /tmp/cmake.log; then
             echo "=== CMAKE ERRORS ==="
             grep -A 6 "CMake Error" /tmp/cmake.log || true
             exit 1
