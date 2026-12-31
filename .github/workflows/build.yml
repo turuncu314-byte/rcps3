@@ -159,7 +159,12 @@ jobs:
           sed -i 's/-Werror=dev/-Wno-dev/g' ./scripts/configure-rpcs3.sh
           sed -i 's/-G Ninja/-G Ninja -Wno-dev -DWITHOUT_QT=ON -DUSE_SYSTEM_FFMPEG=ON -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DUSE_FAUDIO=OFF -DUSE_ALSA=OFF -DUSE_PULSE=OFF -DUSE_LIBEVDEV=OFF -DWITH_QT=OFF -DUSE_QT=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DUSE_SYSTEM_GLEW=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE -DGLEW_FOUND=TRUE/' ./scripts/configure-rpcs3.sh
 
-          ./scripts/configure-rpcs3.sh
+          if ! ./scripts/configure-rpcs3.sh 2>&1 | tee /tmp/cmake.log; then
+            echo "=== EXACT CMAKE ERRORS ==="
+            grep -A 5 "CMake Error" /tmp/cmake.log || true
+            exit 1
+          fi
+
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
 
