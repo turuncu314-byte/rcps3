@@ -74,7 +74,7 @@ jobs:
             rpcs3-build/src/libdrm
             rpcs3-build/build/mesa
             rpcs3-build/build/deps
-          key: ps4-rpcs3-sysroot-v3-${{ hashFiles('repo/toolchain/**', 'repo/scripts/build-deps.sh', 'repo/scripts/build-mesa.sh', 'repo/scripts/build-llvm.sh') }}
+          key: ps4-rpcs3-sysroot-v4-${{ hashFiles('repo/toolchain/**', 'repo/scripts/build-deps.sh', 'repo/scripts/build-mesa.sh', 'repo/scripts/build-llvm.sh') }}
 
       - name: 5. Prepare Build Tree, Python Venv, and Mesa/libdrm Sources
         run: |
@@ -118,6 +118,10 @@ jobs:
           [ -d "$PS4_SYSROOT/llvm/lib/cmake/llvm" ] || JOBS=2 ./scripts/build-llvm.sh
 
           ./scripts/build-deps.sh
+
+          # Provide both libdrm.pc and libdrm_amdgpu.pc for Mesa 26.0.8
+          sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
+          sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
           ./scripts/build-mesa.sh
 
       - name: 7. Clone RPCS3 Source Tree
