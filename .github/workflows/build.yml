@@ -156,7 +156,8 @@ jobs:
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/add_subdirectory(ffmpeg)/message(STATUS "Using cached FFmpeg")/g' {} +
           find "${{ github.workspace }}" -path "*/rpcs3/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g; /qt6\.cmake/d' {} +
 
-          sed -i 's/-G Ninja/-G Ninja -DWITHOUT_QT=ON -DUSE_SYSTEM_FFMPEG=ON -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DUSE_FAUDIO=OFF -DUSE_ALSA=OFF -DUSE_PULSE=OFF -DUSE_LIBEVDEV=OFF -DWITH_QT=OFF -DUSE_QT=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DUSE_SYSTEM_GLEW=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE -DGLEW_FOUND=TRUE/' ./scripts/configure-rpcs3.sh
+          sed -i 's/-Werror=dev/-Wno-dev/g' ./scripts/configure-rpcs3.sh
+          sed -i 's/-G Ninja/-G Ninja -Wno-dev -DWITHOUT_QT=ON -DUSE_SYSTEM_FFMPEG=ON -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DUSE_FAUDIO=OFF -DUSE_ALSA=OFF -DUSE_PULSE=OFF -DUSE_LIBEVDEV=OFF -DWITH_QT=OFF -DUSE_QT=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DUSE_SYSTEM_GLEW=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE -DGLEW_FOUND=TRUE/' ./scripts/configure-rpcs3.sh
 
           ./scripts/configure-rpcs3.sh
           ./scripts/build-rpcs3.sh
