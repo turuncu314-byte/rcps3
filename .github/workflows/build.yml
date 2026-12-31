@@ -83,6 +83,12 @@ jobs:
           cd "$HOME/rpcs3"
           chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
 
+          if [ ! -f "$PSB/src/mesa/include/vulkan/vulkan_core.h" ]; then
+            rm -rf "$PSB/src/mesa"
+            GITLAB_HOST="gitlab.freedesktop.org"
+            git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
+          fi
+
           ./toolchain/rpcs3-overlay.sh
 
           GH_HOST="github.com"
