@@ -18,7 +18,7 @@ unset PKG_CONFIG_PATH
 # took the missing argument for "no LTO": it configured the folder from scratch, as a plain build - a package
 # built after that would have been slower without a word, by 14% in Tekken 6's fight and 28% in Sonic's scene
 # (docs/pgo.md's figures for the plain build against the one that ships). Found 2026-12-01, before it cost one.
-LTO="thin"
+LTO=""
 case " $* " in
     *" -DPS4_LTO=thin "*) LTO=thin ;;
     *" -DPS4_LTO="*) LTO="" ;;
