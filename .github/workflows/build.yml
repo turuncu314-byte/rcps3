@@ -144,7 +144,7 @@ jobs:
         run: |
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
-          sed -i 's/FATAL_ERROR/STATUS/g' "$PSB/src/rpcs3/3rdparty/libusb/libusb.cmake" || true
+          find "${{ github.workspace }}" -name "libusb.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           ./scripts/configure-rpcs3.sh -DUSE_LIBUSB=OFF
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
