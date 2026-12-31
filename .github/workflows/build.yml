@@ -135,7 +135,6 @@ jobs:
           sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
           sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
 
-          # Run build-mesa.sh once to generate build.ninja, inject phony target into build.ninja, and re-run
           ./scripts/build-mesa.sh || true
           echo "build src/amd/vulkan/libvulkan_radeon.a: phony src/amd/vulkan/libvulkan_radeon.so" >> "$PSB/build/mesa/build.ninja"
           ./scripts/build-mesa.sh || true
@@ -145,7 +144,9 @@ jobs:
         run: |
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
-          ./scripts/configure-rpcs3.sh
+          # Disable libusb on PS4 Generic platform
+          sed -i 's/FATAL_ERROR "Unsupported platform Generic/STATUS "Skipping libusb on PS4 Generic/' "$PSB/src/rpcs3/3rdparty/libusb/libusb.cmake" || true
+          ./scripts/configure-rpcs3.sh -DUSE_LIBUSB=OFF
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
 
@@ -156,3 +157,4 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
+ 
