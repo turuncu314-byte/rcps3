@@ -166,7 +166,7 @@ jobs:
           printf "#pragma once\n#include <sys/types.h>\n#include <fcntl.h>\n#ifndef PAGE_SIZE\n#define PAGE_SIZE 16384\n#endif\n#ifndef MAP_ALIGNED_SUPER\n#define MAP_ALIGNED_SUPER 0\n#endif\n#ifndef MAP_NOCORE\n#define MAP_NOCORE 0\n#endif\n#ifndef MAP_PREFAULT_READ\n#define MAP_PREFAULT_READ 0\n#endif\n#ifndef MAP_ANON\n#define MAP_ANON 0x1000\n#endif\n#ifndef MAP_ANONYMOUS\n#define MAP_ANONYMOUS MAP_ANON\n#endif\n#ifndef MADV_HUGEPAGE\n#define MADV_HUGEPAGE 0\n#endif\n#ifndef MADV_NOHUGEPAGE\n#define MADV_NOHUGEPAGE 0\n#endif\n#ifndef MADV_DONTDUMP\n#define MADV_DONTDUMP 0\n#endif\n#ifndef MADV_DODUMP\n#define MADV_DODUMP 0\n#endif\n#ifndef SHM_ANON\n#define SHM_ANON ((char *)1)\n#endif\n#ifndef VM_OVERCOMMIT\n#define VM_OVERCOMMIT 15\n#endif\n#ifndef CTL_VM\n#define CTL_VM 2\n#endif\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint shm_open(const char *, int, mode_t);\nint shm_unlink(const char *);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/vm/vm_param.h"
 
           [ -f "$PS4_SYSROOT/include/sys/sysctl.h" ] || printf "#pragma once\n#include <stddef.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint sysctl(const int *, unsigned int, void *, size_t *, const void *, size_t);\nint sysctlbyname(const char *, void *, size_t *, const void *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/sysctl.h"
-          [ -f "$PS4_SYSROOT/include/sys/user.h" ] || printf "#pragma once\n" > "$PS4_SYSROOT/include/sys/user.h"
+          printf "#pragma once\n#include <sys/types.h>\n#ifndef u_int\ntypedef unsigned int u_int;\n#endif\n#ifndef KERN_PROC\n#define KERN_PROC 14\n#define KERN_PROC_PID 1\n#endif\nstruct kinfo_proc {\n\tint ki_structsize;\n\tint ki_layout;\n\tvoid *ki_args;\n\tvoid *ki_paddr;\n\tvoid *ki_addr;\n\tvoid *ki_tracep;\n\tvoid *ki_textvp;\n\tvoid *ki_fd;\n\tvoid *ki_vmspace;\n\tvoid *ki_wchan;\n\tpid_t ki_pid;\n\tpid_t ki_ppid;\n\tpid_t ki_pgid;\n\tpid_t ki_tpgid;\n\tpid_t ki_sid;\n\tpid_t ki_tsid;\n\tshort ki_jobc;\n\tshort ki_spare_short1;\n\tunsigned int ki_tdev;\n\tchar ki_dummy[512];\n};\n" > "$PS4_SYSROOT/include/sys/user.h"
           [ -f "$PS4_SYSROOT/include/sys/thr.h" ] || printf "#pragma once\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint thr_self(long *id);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/thr.h"
           [ -f "$PS4_SYSROOT/include/pthread_np.h" ] || printf "#pragma once\n#include <pthread.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nvoid pthread_set_name_np(pthread_t, const char *);\nvoid pthread_get_name_np(pthread_t, char *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/pthread_np.h"
 
@@ -213,4 +213,3 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
- 
