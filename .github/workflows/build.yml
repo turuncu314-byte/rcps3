@@ -137,21 +137,23 @@ jobs:
             git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
           fi
 
-          # Replace shared_module/library in src/amd/vulkan/meson.build regardless of formatting
-          python3 -c '
-          import pathlib
-          p = pathlib.Path("'"$PSB"'/src/mesa/src/amd/vulkan/meson.build")
-          txt = p.read_text()
-          for fn in ("shared_module(", "shared_library(", "library("):
-              txt = txt.replace(fn, "static_library(")
-          p.write_text(txt)
-          '
-
           cd "$HOME/rpcs3"
           chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
           sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
           sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
           sed -i 's|build_id="$(git -C "$MESA" rev-parse HEAD)"|build_id="mesa-26.0.8-ps4"|' ./scripts/build-mesa.sh
+
+          # Compile libvulkan_radeon object files via .so target (ignoring final .so link if needed) and archive into libvulkan_radeon.a
+          python3 -c '
+          import pathlib
+          p = pathlib.Path("./scripts/build-mesa.sh")
+          txt = p.read_text()
+          old = "src/amd/vulkan/libvulkan_radeon.a"
+          new = "src/amd/vulkan/libvulkan_radeon.so"
+          txt = txt.replace(old, new)
+          txt += "\nllvm-ar-21 rcs \"$BLD/src/amd/vulkan/libvulkan_radeon.a\" $(find \"$BLD/src/amd/vulkan/libvulkan_radeon.so.p\" -name \"*.o\")\n"
+          p.write_text(txt)
+          '
           ./scripts/build-mesa.sh
 
       - name: 5. Build & Package RPCS3 PKG
@@ -169,4 +171,3 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
- 
