@@ -137,14 +137,35 @@ jobs:
             git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
           fi
 
+          # Intercept ninja calls to translate libvulkan_radeon.a into libvulkan_radeon.so + archive
+          cat << 'EOF' > "$HOME/.local/bin/ninja"
+          #!/usr/bin/env bash
+          args=()
+          needs_ar=0
+          for a in "$@"; do
+            if [[ "$a" == *"libvulkan_radeon.a"* ]]; then
+              args+=("${a/libvulkan_radeon.a/libvulkan_radeon.so}")
+              needs_ar=1
+            else
+              args+=("$a")
+            fi
+          done
+          /usr/bin/ninja "${args[@]}"
+          rc=$?
+          if [ "$needs_ar" -eq 1 ] && [ -d "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" ]; then
+            llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o")
+            exit 0
+          fi
+          exit $rc
+          EOF
+          chmod +x "$HOME/.local/bin/ninja"
+
           cd "$HOME/rpcs3"
           chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
           sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
           sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
           sed -i 's|build_id="$(git -C "$MESA" rev-parse HEAD)"|build_id="mesa-26.0.8-ps4"|' ./scripts/build-mesa.sh
-          sed -i 's/libvulkan_radeon\.a/libvulkan_radeon.so/g' ./scripts/build-mesa.sh
-          ./scripts/build-mesa.sh
-          llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o")
+          PATH="$HOME/.local/bin:$PATH" ./scripts/build-mesa.sh
 
       - name: 5. Build & Package RPCS3 PKG
         run: |
