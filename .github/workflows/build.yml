@@ -142,10 +142,10 @@ jobs:
 
       - name: 5. Build & Package RPCS3 PKG
         run: |
+          set -o pipefail
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
 
-          # Neutralize all desktop-only 3rdparty & Qt6 checks for PS4 headless/Vulkan build
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/qt6.cmake" -exec sh -c 'printf "set(Qt6_FOUND TRUE)\n" > "$1"' _ {} \;
@@ -161,7 +161,7 @@ jobs:
 
           if ! ./scripts/configure-rpcs3.sh 2>&1 | tee /tmp/cmake.log; then
             echo "=== EXACT CMAKE ERRORS ==="
-            grep -A 5 "CMake Error" /tmp/cmake.log || true
+            grep -A 6 "CMake Error" /tmp/cmake.log || true
             exit 1
           fi
 
