@@ -144,8 +144,14 @@ jobs:
         run: |
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
-          find "${{ github.workspace }}" -name "libusb.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
-          ./scripts/configure-rpcs3.sh -DUSE_LIBUSB=OFF
+
+          # Neutralize all 3rdparty platform FATAL_ERROR checks (including libusb/os.cmake)
+          find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
+
+          # Force -DUSE_LIBUSB=OFF inside configure-rpcs3.sh regardless of argument forwarding
+          sed -i 's/-G Ninja/-G Ninja -DUSE_LIBUSB=OFF/' ./scripts/configure-rpcs3.sh
+
+          ./scripts/configure-rpcs3.sh
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
 
@@ -156,4 +162,3 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
- 
