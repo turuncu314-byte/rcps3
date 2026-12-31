@@ -92,7 +92,7 @@ jobs:
           git clone --filter=blob:none "https://${GH_HOST}/RPCS3/rpcs3.git" "$PSB/src/rpcs3"
           git -C "$PSB/src/rpcs3" checkout -B ps4 "$BASE_COMMIT"
 
-          skip='^3rdparty/(llvm/llvm|ffmpeg|qt|libsdl-org|OpenAL|discord-rpc|hidapi|libusb|opencv|feralinteractive|curl|cubeb|MoltenVK)'
+          skip='^3rdparty/(llvm/llvm|ffmpeg|qt|libsdl-org|OpenAL|discord-rpc|opencv|feralinteractive|curl|MoltenVK)'
           git -C "$PSB/src/rpcs3" config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | grep -Ev "$skip" | xargs -r git -C "$PSB/src/rpcs3" submodule update --init --depth 1 --
           git -C "$PSB/src/rpcs3" apply "$HOME/rpcs3/patches/rpcs3-ps4.patch"
 
