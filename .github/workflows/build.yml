@@ -138,7 +138,7 @@ jobs:
           fi
 
           # Force static_library for libvulkan_radeon in Mesa 26.0.8
-          sed -i 's/shared_module(/static_library(/g' "$PSB/src/mesa/src/amd/vulkan/meson.build"
+          sed -i -E 's/(shared_module|shared_library)\(/static_library(/g' "$PSB/src/mesa/src/amd/vulkan/meson.build"
 
           cd "$HOME/rpcs3"
           chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
