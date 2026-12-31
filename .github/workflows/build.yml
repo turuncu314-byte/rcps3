@@ -86,7 +86,9 @@ jobs:
           ./toolchain/rpcs3-overlay.sh
 
           GH_HOST="github.com"
-          BASE_COMMIT=$(tr -d '[:space:]' < "$HOME/rpcs3/patches/BASE.txt")
+          BASE_COMMIT=$(grep -oE '[0-9a-f]{40}' "$HOME/rpcs3/patches/BASE.txt" | head -n 1)
+          echo "Using BASE_COMMIT: $BASE_COMMIT"
+
           git clone --filter=blob:none "https://${GH_HOST}/RPCS3/rpcs3.git" "$PSB/src/rpcs3"
           git -C "$PSB/src/rpcs3" checkout -B ps4 "$BASE_COMMIT"
 
