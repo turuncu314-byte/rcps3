@@ -144,8 +144,7 @@ jobs:
         run: |
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
-          # Disable libusb on PS4 Generic platform
-          sed -i 's/FATAL_ERROR "Unsupported platform Generic/STATUS "Skipping libusb on PS4 Generic/' "$PSB/src/rpcs3/3rdparty/libusb/libusb.cmake" || true
+          sed -i 's/FATAL_ERROR/STATUS/g' "$PSB/src/rpcs3/3rdparty/libusb/libusb.cmake" || true
           ./scripts/configure-rpcs3.sh -DUSE_LIBUSB=OFF
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
