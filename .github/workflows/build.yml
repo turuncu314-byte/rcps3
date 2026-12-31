@@ -144,14 +144,13 @@ jobs:
         run: |
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
-          git -C "$PSB/src/rpcs3" submodule update --init --recursive || true
 
           # Neutralize desktop-only 3rdparty checks (libusb, hidapi, OpenGL) for PS4 Vulkan-only build
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/hidapi/CMakeLists.txt" -exec sh -c 'printf "add_library(hidapi INTERFACE)\nadd_library(3rdparty_hidapi ALIAS hidapi)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/find_package(OpenGL/find_package(OpenGL QUIET/g' {} +
+          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i '/find_package(OpenGL/d' {} +
 
-          sed -i 's/-G Ninja/-G Ninja -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF/' ./scripts/configure-rpcs3.sh
+          sed -i 's/-G Ninja/-G Ninja -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE/' ./scripts/configure-rpcs3.sh
 
           ./scripts/configure-rpcs3.sh
           ./scripts/build-rpcs3.sh
@@ -164,4 +163,3 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
- 
