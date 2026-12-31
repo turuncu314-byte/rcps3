@@ -94,7 +94,7 @@ if (PS4_LTO STREQUAL "thin")
     add_compile_options(-flto=thin)
     add_compile_definitions(PS4_LTO_THIN=1) # the build calls itself "profile-guided+lto" / "plain+lto"
     set(PS4_LTO_LINK_OPTIONS
-        "--no-rosegment --lto-O3 --thinlto-jobs=all --thinlto-cache-dir=${CMAKE_BINARY_DIR}/thinlto-cache")
+        "--lto-O3 --thinlto-jobs=all --thinlto-cache-dir=${CMAKE_BINARY_DIR}/thinlto-cache")
     if (PS4_PGO STREQUAL "use")
         string(APPEND PS4_LTO_LINK_OPTIONS
             " -mllvm -pgso=false -mllvm -inline-cold-callsite-threshold=250"
@@ -187,8 +187,7 @@ string(FIND "${PS4_LINK_SCRIPT_TEXT}" "*(.data .data.*)" PS4_DATA_RULE_POS)
 if (PS4_DATA_RULE_POS EQUAL -1)
     message(FATAL_ERROR "Unexpected ${PS4_LINK_SCRIPT_IN}: no '*(.data .data.*)' rule for pb_defaults")
 endif ()
-string( REPLACE "*(.data .data.*)"
-  "*(.data.rel.ro .data.rel.ro.*)
+string( REPLACE "*(.data .data.*)" 
    *(.data .data.*)
 		. = ALIGN(8);
 		__start_pb_defaults = .;
