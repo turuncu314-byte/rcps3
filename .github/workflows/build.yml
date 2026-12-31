@@ -85,18 +85,18 @@ jobs:
 
           if [ ! -d "$PSB/src/mesa/src" ]; then
             rm -rf "$PSB/src/mesa"
-            MESA_HOST="archive.mesa3d.org"
-            curl -fsSL "https://${MESA_HOST}/mesa-26.0.8.tar.xz" -o /tmp/mesa.tar.xz
+            GITLAB_HOST="gitlab.freedesktop.org"
+            curl -fsSL --retry 5 --retry-all-errors "https://${GITLAB_HOST}/mesa/mesa/-/archive/mesa-26.0.8/mesa-mesa-26.0.8.tar.gz" -o /tmp/mesa.tar.gz
             mkdir -p "$PSB/src/mesa"
-            tar -xf /tmp/mesa.tar.xz -C "$PSB/src/mesa" --strip-components=1
+            tar -xzf /tmp/mesa.tar.gz -C "$PSB/src/mesa" --strip-components=1
           fi
 
           if [ ! -d "$PSB/src/libdrm/include" ]; then
             rm -rf "$PSB/src/libdrm"
-            DRM_HOST="dri.freedesktop.org"
-            curl -fsSL "https://${DRM_HOST}/libdrm/libdrm-2.4.125.tar.xz" -o /tmp/libdrm.tar.xz
+            GITLAB_HOST="gitlab.freedesktop.org"
+            curl -fsSL --retry 5 --retry-all-errors "https://${GITLAB_HOST}/mesa/drm/-/archive/libdrm-2.4.125/drm-libdrm-2.4.125.tar.gz" -o /tmp/libdrm.tar.gz
             mkdir -p "$PSB/src/libdrm"
-            tar -xf /tmp/libdrm.tar.xz -C "$PSB/src/libdrm" --strip-components=1
+            tar -xzf /tmp/libdrm.tar.gz -C "$PSB/src/libdrm" --strip-components=1
           fi
 
       - name: 6. Build Sysroot, LLVM 21, Deps, and Mesa
