@@ -1,10 +1,10 @@
-name: Build RPCS3 PS4 PKG
+name: Build PS4 PKG
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: 'PKG Version (XX.YY, e.g. 03.28)'
+      pkg_ver:
+        description: 'PKG Version (e.g. 03.28)'
         required: true
         default: '03.28'
 
@@ -16,32 +16,32 @@ env:
   JOBS: 4
 
 jobs:
-  build-mesa-and-rpcs3:
+  build-pkg:
     runs-on: ubuntu-24.04
     steps:
-      - name: 1. Checkout Repository
+      - name: Checkout Fork
         uses: actions/checkout@v4
         with:
           path: repo
 
-      - name: 2. Install Host Tools, LLVM 21 & PacBrew SDK
+      - name: Setup SDK and Compilers
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends \
             build-essential cmake ninja-build git curl wget ca-certificates \
             pacman-package-manager makepkg libarchive-tools \
             autoconf libtool automake pkg-config nasm perl python3 python3-venv \
-            lsb-release software-properties-common gnupg glslang-tools > /dev/null
+            gnupg glslang-tools > /dev/null
 
-          LLVM_APT="apt.llvm.org"
-          wget -qO- "https://${LLVM_APT}/llvm-snapshot.gpg.key" | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc > /dev/null
-          echo "deb http://${LLVM_APT}/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm-21.list > /dev/null
+          LLVM_HOST="apt.llvm.org"
+          wget -qO- "https://${LLVM_HOST}/llvm-snapshot.gpg.key" | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc > /dev/null
+          echo "deb http://${LLVM_HOST}/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm-21.list > /dev/null
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang-21 lld-21 llvm-21 libclang-21-dev > /dev/null
 
           mkdir -p "$HOME/.local/bin"
           ln -sf /usr/bin/clang-scan-deps-21 "$HOME/.local/bin/clang-scan-deps-21"
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
           sudo mkdir -p /var/lib/pacman
           sudo pacman-key --init > /dev/null 2>&1 || true
@@ -50,16 +50,18 @@ jobs:
           sudo pacman --noconfirm -Sy > /dev/null
           sudo pacman --noconfirm -S ps4-openorbis > /dev/null
 
-      - name: 3. Restore Cached Sysroot, LLVM 21 & Deps
+      - name: Restore Sysroot and Deps Cache
         uses: actions/cache@v4
         with:
           path: |
             rpcs3-build/sysroot
             rpcs3-build/build/deps
           key: ps4-rpcs3-llvm-deps-v1-${{ hashFiles('repo/toolchain/**', 'repo/scripts/build-deps.sh', 'repo/scripts/build-llvm.sh') }}
+          restore-keys: |
+            ps4-rpcs3-llvm-deps-v1-
+            ps4-rpcs3-sysroot-
 
-      - name: 4. Cache Mesa RADV/GNM
-        id: cache-mesa
+      - name: Restore Mesa Cache
         uses: actions/cache@v4
         with:
           path: |
@@ -69,95 +71,42 @@ jobs:
             rpcs3-build/mesa-venv
             rpcs3-build/host-tools
           key: ps4-rpcs3-mesa-v1-${{ hashFiles('repo/scripts/build-mesa.sh') }}
+          restore-keys: |
+            ps4-rpcs3-mesa-v1-
+            ps4-rpcs3-mesa-
 
-      - name: 5. Build Mesa RADV/GNM
-        if: steps.cache-mesa.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf" "$PSB/host-tools/bin"
-          ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
-
-          python3 -m venv "$PSB/mesa-venv"
-          "$PSB/mesa-venv/bin/pip" install -q --upgrade pip meson mako pyyaml packaging setuptools
-          ln -sf /usr/bin/glslangValidator "$PSB/host-tools/bin/glslangValidator"
-
-          GITLAB_HOST="gitlab.freedesktop.org"
-          git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
-          git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
-
-          cd "$HOME/rpcs3"
-          chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
-          sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
-          sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
-
-          ./scripts/build-mesa.sh || true
-          echo "build src/amd/vulkan/libvulkan_radeon.a: phony src/amd/vulkan/libvulkan_radeon.so" >> "$PSB/build/mesa/build.ninja"
-          ./scripts/build-mesa.sh || true
-          llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o")
-
-      - name: 6. Build & Package RPCS3 PKG
+      - name: Overlay, Patch, Configure, Build and Package
         run: |
           set -o pipefail
           mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf"
           ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
           cd "$HOME/rpcs3"
-          ./scripts/clone-rpcs3.sh
+          chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
 
-          # Install official cubeb headers into PS4 sysroot so Audio backends compile cleanly
+          ./toolchain/rpcs3-overlay.sh
+
           GH_HOST="github.com"
-          git clone --depth 1 "https://${GH_HOST}/mozilla/cubeb.git" /tmp/cubeb-headers
-          mkdir -p "$PS4_SYSROOT/include/cubeb" "$PS4_SYSROOT/include/AL"
-          cp -r /tmp/cubeb-headers/include/cubeb/* "$PS4_SYSROOT/include/cubeb/"
-          printf "#pragma once\n#define CUBEB_EXPORT\n" > "$PS4_SYSROOT/include/cubeb/cubeb_export.h"
+          BASE_COMMIT=$(tr -d '[:space:]' < "$HOME/rpcs3/patches/BASE.txt")
+          git clone --filter=blob:none "https://${GH_HOST}/RPCS3/rpcs3.git" "$PSB/src/rpcs3"
+          git -C "$PSB/src/rpcs3" checkout -B ps4 "$BASE_COMMIT"
 
-          # Provide PS4 vm/vm_param.h, FreeBSD constants (SHM_ANON, VM_OVERCOMMIT, mmap/madvise flags), sys headers, and dummy GL headers
-          mkdir -p "$PS4_SYSROOT/include/vm" "$PS4_SYSROOT/include/GL" "$PS4_SYSROOT/include/sys"
-          printf "#pragma once\n#include <sys/types.h>\n#include <fcntl.h>\n#ifndef PAGE_SIZE\n#define PAGE_SIZE 16384\n#endif\n#ifndef MAP_ALIGNED_SUPER\n#define MAP_ALIGNED_SUPER 0\n#endif\n#ifndef MAP_NOCORE\n#define MAP_NOCORE 0\n#endif\n#ifndef MAP_PREFAULT_READ\n#define MAP_PREFAULT_READ 0\n#endif\n#ifndef MAP_ANON\n#define MAP_ANON 0x1000\n#endif\n#ifndef MAP_ANONYMOUS\n#define MAP_ANONYMOUS MAP_ANON\n#endif\n#ifndef MADV_HUGEPAGE\n#define MADV_HUGEPAGE 0\n#endif\n#ifndef MADV_NOHUGEPAGE\n#define MADV_NOHUGEPAGE 0\n#endif\n#ifndef MADV_DONTDUMP\n#define MADV_DONTDUMP 0\n#endif\n#ifndef MADV_DODUMP\n#define MADV_DODUMP 0\n#endif\n#ifndef SHM_ANON\n#define SHM_ANON ((char *)1)\n#endif\n#ifndef VM_OVERCOMMIT\n#define VM_OVERCOMMIT 15\n#endif\n#ifndef CTL_VM\n#define CTL_VM 2\n#endif\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint shm_open(const char *, int, mode_t);\nint shm_unlink(const char *);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/vm/vm_param.h"
-
-          [ -f "$PS4_SYSROOT/include/sys/sysctl.h" ] || printf "#pragma once\n#include <stddef.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint sysctl(const int *, unsigned int, void *, size_t *, const void *, size_t);\nint sysctlbyname(const char *, void *, size_t *, const void *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/sysctl.h"
-          [ -f "$PS4_SYSROOT/include/sys/user.h" ] || printf "#pragma once\n" > "$PS4_SYSROOT/include/sys/user.h"
-          [ -f "$PS4_SYSROOT/include/sys/thr.h" ] || printf "#pragma once\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nint thr_self(long *id);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/sys/thr.h"
-          [ -f "$PS4_SYSROOT/include/pthread_np.h" ] || printf "#pragma once\n#include <pthread.h>\n#ifdef __cplusplus\nextern \"C\" {\n#endif\nvoid pthread_set_name_np(pthread_t, const char *);\nvoid pthread_get_name_np(pthread_t, char *, size_t);\n#ifdef __cplusplus\n}\n#endif\n" > "$PS4_SYSROOT/include/pthread_np.h"
-
-          printf "#pragma once\ntypedef unsigned int GLenum;\ntypedef unsigned int GLuint;\ntypedef int GLint;\ntypedef int GLsizei;\ntypedef unsigned char GLboolean;\ntypedef float GLfloat;\ntypedef double GLdouble;\ntypedef void GLvoid;\n" > "$PS4_SYSROOT/include/GL/gl.h"
-          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glew.h"
-          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glu.h"
-          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glx.h"
-          cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glext.h"
-
-          # Provide Elf32_Auxinfo globally in OpenOrbis elf.h (using lowercase Elf32_auxv_t)
-          printf "\n#ifndef Elf32_Auxinfo\ntypedef Elf32_auxv_t Elf32_Auxinfo;\n#endif\n" | sudo tee -a /opt/pacbrew/ps4/openorbis/include/elf.h > /dev/null
-
-          # Fix asmjit getpagesizes() missing on PS4 OpenOrbis cleanly
-          find "${{ github.workspace }}" -path "*/asmjit/*" -name "virtmem.cpp" -exec sed -i 's/return (getpagesizes.*/return 0;/g' {} +
-
-          # Neutralize all desktop-only 3rdparty & Qt6 checks and provide dummy INTERFACE targets + linker stubs
-          find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
-          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
-          find "${{ github.workspace }}" -path "*/3rdparty/qt6.cmake" -exec sh -c 'printf "set(Qt6_FOUND TRUE)\nadd_library(ps4_qt6 INTERFACE)\nadd_library(3rdparty::qt6 ALIAS ps4_qt6)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/libusb/CMakeLists.txt" -exec sh -c 'printf "add_library(usb-1.0-static INTERFACE)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/hidapi/CMakeLists.txt" -exec sh -c 'printf "add_library(ps4_hidapi INTERFACE)\nadd_library(3rdparty::hidapi ALIAS ps4_hidapi)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/cubeb/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_cubeb INTERFACE)\nadd_library(3rdparty::cubeb ALIAS 3rdparty_cubeb)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/rtmidi/CMakeLists.txt" -exec sh -c 'printf "add_library(rtmidi INTERFACE)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/OpenAL/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_openal INTERFACE)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sh -c 'sed -i "/find_package(OpenGL/d; /find_package(GLEW/d; /3rdparty_hidapi/d; s/add_subdirectory(ffmpeg)/message(STATUS \"Using cached FFmpeg\")/g" "$1"; printf "\nadd_library(ps4_gl INTERFACE)\nadd_library(OpenGL::GL ALIAS ps4_gl)\nadd_library(ps4_glu INTERFACE)\nadd_library(OpenGL::GLU ALIAS ps4_glu)\nadd_library(ps4_glx INTERFACE)\nadd_library(OpenGL::GLX ALIAS ps4_glx)\nadd_library(ps4_glew INTERFACE)\nadd_library(GLEW::GLEW ALIAS ps4_glew)\n" >> "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/rpcs3/CMakeLists.txt" -exec sh -c 'sed -i "s/FATAL_ERROR/STATUS/g" "$1"; printf "\nfile(WRITE \"\${CMAKE_CURRENT_BINARY_DIR}/dummy_ps4.cpp\" \"#include <stddef.h>\\n#include <sys/types.h>\\n#include <pthread.h>\\n#include <cubeb/cubeb.h>\\nextern \\\"C\\\" {\\n__attribute__((weak)) int shm_open(const char *, int, mode_t) { return -1; }\\n__attribute__((weak)) int shm_unlink(const char *) { return -1; }\\n__attribute__((weak)) int sysctl(const int *, unsigned int, void *, size_t *, const void *, size_t) { return -1; }\\n__attribute__((weak)) int sysctlbyname(const char *, void *, size_t *, const void *, size_t) { return -1; }\\n__attribute__((weak)) int thr_self(long *id) { if (id) *id = 1; return 0; }\\n__attribute__((weak)) void pthread_set_name_np(pthread_t, const char *) {}\\n__attribute__((weak)) void pthread_get_name_np(pthread_t, char *b, size_t n) { if (b && n) b[0] = 0; }\\n__attribute__((weak)) int cubeb_init(cubeb **, char const *, char const *) { return -1; }\\n__attribute__((weak)) char const * cubeb_get_backend_id(cubeb *) { return \\\"ps4\\\"; }\\n__attribute__((weak)) int cubeb_get_max_channel_count(cubeb *, uint32_t *m) { if (m) *m = 2; return 0; }\\n__attribute__((weak)) int cubeb_get_min_latency(cubeb *, cubeb_stream_params *, uint32_t *l) { if (l) *l = 512; return 0; }\\n__attribute__((weak)) int cubeb_get_preferred_sample_rate(cubeb *, uint32_t *r) { if (r) *r = 48000; return 0; }\\n__attribute__((weak)) void cubeb_destroy(cubeb *) {}\\n__attribute__((weak)) int cubeb_stream_init(cubeb *, cubeb_stream **, char const *, cubeb_devid, cubeb_stream_params *, cubeb_devid, cubeb_stream_params *, uint32_t, cubeb_data_callback, cubeb_state_callback, void *) { return -1; }\\n__attribute__((weak)) void cubeb_stream_destroy(cubeb_stream *) {}\\n__attribute__((weak)) int cubeb_stream_start(cubeb_stream *) { return -1; }\\n__attribute__((weak)) int cubeb_stream_stop(cubeb_stream *) { return -1; }\\n__attribute__((weak)) int cubeb_stream_get_position(cubeb_stream *, uint64_t *p) { if (p) *p = 0; return 0; }\\n__attribute__((weak)) int cubeb_stream_set_volume(cubeb_stream *, float) { return 0; }\\n__attribute__((weak)) int cubeb_enumerate_devices(cubeb *, cubeb_device_type, cubeb_device_collection *c) { if (c) { c->device = nullptr; c->count = 0; } return 0; }\\n__attribute__((weak)) int cubeb_device_collection_destroy(cubeb *, cubeb_device_collection *) { return 0; }\\n__attribute__((weak)) int cubeb_register_device_collection_changed(cubeb *, cubeb_device_type, cubeb_device_collection_changed_callback, void *) { return 0; }\\n}\\n\")\ntarget_sources(rpcs3_lib PRIVATE \"\${CMAKE_CURRENT_BINARY_DIR}/dummy_ps4.cpp\")\n" >> "$1"' _ {} \;
-
-          sed -i 's/-Werror=dev/-Wno-dev/g' ./scripts/configure-rpcs3.sh
-          sed -i "s|-G Ninja|-G Ninja -Wno-dev -DWITHOUT_QT=ON -DUSE_SYSTEM_FFMPEG=ON -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DUSE_FAUDIO=OFF -DUSE_ALSA=OFF -DUSE_PULSE=OFF -DUSE_LIBEVDEV=OFF -DWITH_QT=OFF -DUSE_QT=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DUSE_SYSTEM_GLEW=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE -DGLEW_FOUND=TRUE -DVulkan_FOUND=TRUE -DVulkan_INCLUDE_DIR=$PSB/src/mesa/include -DVulkan_LIBRARY=$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a|" ./scripts/configure-rpcs3.sh
+          skip='^3rdparty/(llvm/llvm|ffmpeg|qt|libsdl-org|OpenAL|discord-rpc|hidapi|libusb|opencv|feralinteractive|curl|cubeb|rtmidi|MoltenVK)'
+          git -C "$PSB/src/rpcs3" config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | grep -Ev "$skip" | xargs -r git -C "$PSB/src/rpcs3" submodule update --init --depth 1 --
+          git -C "$PSB/src/rpcs3" apply "$HOME/rpcs3/patches/rpcs3-ps4.patch"
 
           if ! ./scripts/configure-rpcs3.sh 2>&1 | tee /tmp/cmake.log; then
-            echo "=== EXACT CMAKE ERRORS ==="
+            echo "=== CMAKE ERRORS ==="
             grep -A 6 "CMake Error" /tmp/cmake.log || true
             exit 1
           fi
 
           ./scripts/build-rpcs3.sh
-          RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
+          RPCS3_VERSION="${{ github.event.inputs.pkg_ver }}" ./scripts/package-rpcs3.sh
 
-      - name: 7. Upload PKG Artifact
+      - name: Upload PKG
         uses: actions/upload-artifact@v4
         with:
-          name: rpcs3-ps4-v${{ github.event.inputs.version }}
+          name: rpcs3-ps4-v${{ github.event.inputs.pkg_ver }}
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
