@@ -94,7 +94,7 @@ if (PS4_LTO STREQUAL "thin")
     add_compile_options(-flto=thin)
     add_compile_definitions(PS4_LTO_THIN=1) # the build calls itself "profile-guided+lto" / "plain+lto"
     set(PS4_LTO_LINK_OPTIONS
-        "--lto-O3 --thinlto-jobs=all --thinlto-cache-dir=${CMAKE_BINARY_DIR}/thinlto-cache")
+        "--no-rosegment --lto-O3 --thinlto-jobs=all --thinlto-cache-dir=${CMAKE_BINARY_DIR}/thinlto-cache")
     if (PS4_PGO STREQUAL "use")
         string(APPEND PS4_LTO_LINK_OPTIONS
             " -mllvm -pgso=false -mllvm -inline-cold-callsite-threshold=250"
