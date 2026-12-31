@@ -77,7 +77,7 @@ jobs:
 
       - name: Build Mesa if Missing
         run: |
-          if [ ! -f "$PSB/build/mesa/src/vulkan/runtime/vk_cmd_queue.h" ]; then
+          if [ ! -f "$PSB/build/mesa/src/vulkan/runtime/vk_cmd_queue.h" ] || [ ! -f "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" ]; then
             mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf" "$PSB/host-tools/bin"
             ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
 
@@ -97,7 +97,10 @@ jobs:
             ./scripts/build-mesa.sh || true
             echo "build src/amd/vulkan/libvulkan_radeon.a: phony src/amd/vulkan/libvulkan_radeon.so" >> "$PSB/build/mesa/build.ninja"
             ./scripts/build-mesa.sh || true
-            llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o")
+            OBJS=$(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o" 2>/dev/null || true)
+            if [ -n "$OBJS" ]; then
+              llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $OBJS
+            fi
           fi
 
       - name: Overlay, Patch, Configure, Build and Package
