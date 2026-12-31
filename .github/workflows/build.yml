@@ -158,9 +158,6 @@ jobs:
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sh -c 'sed -i "/find_package(OpenGL/d; /find_package(GLEW/d; /3rdparty_hidapi/d; s/add_subdirectory(ffmpeg)/message(STATUS \"Using cached FFmpeg\")/g" "$1"; printf "\nadd_library(ps4_gl INTERFACE)\nadd_library(OpenGL::GL ALIAS ps4_gl)\nadd_library(ps4_glu INTERFACE)\nadd_library(OpenGL::GLU ALIAS ps4_glu)\nadd_library(ps4_glx INTERFACE)\nadd_library(OpenGL::GLX ALIAS ps4_glx)\nadd_library(ps4_glew INTERFACE)\nadd_library(GLEW::GLEW ALIAS ps4_glew)\n" >> "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/rpcs3/CMakeLists.txt" -exec sh -c 'sed -i "s/FATAL_ERROR/STATUS/g" "$1"; printf "\nfile(WRITE \"\${CMAKE_CURRENT_BINARY_DIR}/dummy_ps4.cpp\" \"\")\ntarget_sources(rpcs3_lib PRIVATE \"\${CMAKE_CURRENT_BINARY_DIR}/dummy_ps4.cpp\")\n" >> "$1"' _ {} \;
 
-          # Fix PS4 OpenOrbis Elf32_Auxinfo redefinition in abseil vdso_support.cc
-          find "${{ github.workspace }}" -name "vdso_support.cc" -exec sed -i '/using Elf32_Auxinfo/d' {} +
-
           sed -i 's/-Werror=dev/-Wno-dev/g' ./scripts/configure-rpcs3.sh
           sed -i "s|-G Ninja|-G Ninja -Wno-dev -DWITHOUT_QT=ON -DUSE_SYSTEM_FFMPEG=ON -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DUSE_FAUDIO=OFF -DUSE_ALSA=OFF -DUSE_PULSE=OFF -DUSE_LIBEVDEV=OFF -DWITH_QT=OFF -DUSE_QT=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DUSE_SYSTEM_GLEW=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE -DGLEW_FOUND=TRUE -DVulkan_FOUND=TRUE -DVulkan_INCLUDE_DIR=$PSB/src/mesa/include -DVulkan_LIBRARY=$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a|" ./scripts/configure-rpcs3.sh
 
@@ -169,6 +166,9 @@ jobs:
             grep -A 6 "CMake Error" /tmp/cmake.log || true
             exit 1
           fi
+
+          # Patch abseil vdso_support.cc AFTER configure-rpcs3.sh fetches absl-src
+          find "${{ github.workspace }}" -name "vdso_support.cc" -exec sed -i '/using Elf32_Auxinfo/d' {} +
 
           ./scripts/build-rpcs3.sh
           RPCS3_VERSION="${{ github.event.inputs.version }}" ./scripts/package-rpcs3.sh
