@@ -20,7 +20,7 @@ env:
   JOBS: 4
 
 jobs:
-  1-build-llvm-and-deps:
+  build-llvm-and-deps:
     runs-on: ubuntu-24.04
     steps:
       - name: 1. Checkout Repository
@@ -35,7 +35,7 @@ jobs:
             build-essential cmake ninja-build git curl wget ca-certificates \
             pacman-package-manager makepkg libarchive-tools \
             autoconf libtool automake pkg-config nasm perl python3 python3-venv \
-            lsb-release software-properties-common gnupg > /dev/null
+            lsb-release software-properties-common gnupg glslang-tools > /dev/null
 
           LLVM_APT="apt.llvm.org"
           wget -qO- "https://${LLVM_APT}/llvm-snapshot.gpg.key" | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc > /dev/null
@@ -74,8 +74,8 @@ jobs:
           [ -d "$PS4_SYSROOT/llvm/lib/cmake/llvm" ] || JOBS=2 ./scripts/build-llvm.sh
           ./scripts/build-deps.sh
 
-  2-build-mesa-and-rpcs3:
-    needs: 1-build-llvm-and-deps
+  build-mesa-and-rpcs3:
+    needs: build-llvm-and-deps
     runs-on: ubuntu-24.04
     steps:
       - name: 1. Checkout Repository
