@@ -146,16 +146,15 @@ jobs:
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
 
-          # Neutralize all desktop-only 3rdparty & Qt6 checks and provide dummy INTERFACE targets
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/qt6.cmake" -exec sh -c 'printf "set(Qt6_FOUND TRUE)\nadd_library(ps4_qt6 INTERFACE)\nadd_library(3rdparty::qt6 ALIAS ps4_qt6)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/libusb/CMakeLists.txt" -exec sh -c 'printf "add_library(usb-1.0-static INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/hidapi/CMakeLists.txt" -exec sh -c 'printf "add_library(ps4_hidapi INTERFACE)\nadd_library(3rdparty::hidapi ALIAS ps4_hidapi)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/cubeb/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_cubeb INTERFACE)\n" > "$1"' _ {} \;
+          find "${{ github.workspace }}" -path "*/3rdparty/cubeb/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_cubeb INTERFACE)\nadd_library(3rdparty::cubeb ALIAS 3rdparty_cubeb)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/rtmidi/CMakeLists.txt" -exec sh -c 'printf "add_library(rtmidi INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/OpenAL/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_openal INTERFACE)\n" > "$1"' _ {} \;
-          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sh -c 'sed -i "/find_package(OpenGL/d; /find_package(GLEW/d; /3rdparty_hidapi/d; s/add_subdirectory(ffmpeg)/message(STATUS \"Using cached FFmpeg\")/g" "$1"; printf "\nadd_library(ps4_gl INTERFACE)\nadd_library(OpenGL::GL ALIAS ps4_gl)\nadd_library(ps4_glew INTERFACE)\nadd_library(GLEW::GLEW ALIAS ps4_glew)\n" >> "$1"' _ {} \;
+          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sh -c 'sed -i "/find_package(OpenGL/d; /find_package(GLEW/d; /3rdparty_hidapi/d; s/add_subdirectory(ffmpeg)/message(STATUS \"Using cached FFmpeg\")/g" "$1"; printf "\nadd_library(ps4_gl INTERFACE)\nadd_library(OpenGL::GL ALIAS ps4_gl)\nadd_library(ps4_glu INTERFACE)\nadd_library(OpenGL::GLU ALIAS ps4_glu)\nadd_library(ps4_glew INTERFACE)\nadd_library(GLEW::GLEW ALIAS ps4_glew)\n" >> "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/rpcs3/CMakeLists.txt" -exec sh -c 'sed -i "s/FATAL_ERROR/STATUS/g" "$1"; printf "\nfile(WRITE \"\${CMAKE_CURRENT_BINARY_DIR}/dummy_ps4.cpp\" \"\")\ntarget_sources(rpcs3_lib PRIVATE \"\${CMAKE_CURRENT_BINARY_DIR}/dummy_ps4.cpp\")\n" >> "$1"' _ {} \;
 
           sed -i 's/-Werror=dev/-Wno-dev/g' ./scripts/configure-rpcs3.sh
@@ -177,4 +176,3 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
- 
