@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       pkg_ver:
-        description: 'PKG Version (e.g. 03.28)'
+        description: 'PKG Version (e.g. 03.29)'
         required: true
-        default: '03.28'
+        default: '03.29'
+      enable_lto:
+        description: 'Enable ThinLTO Optimization'
+        type: boolean
+        required: true
+        default: false
 
 env:
   OPENORBIS: /opt/pacbrew/ps4/openorbis
@@ -128,7 +133,12 @@ jobs:
           git -C "$PSB/src/rpcs3" config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | grep -Ev "$skip" | xargs -r git -C "$PSB/src/rpcs3" submodule update --init --depth 1 --
           git -C "$PSB/src/rpcs3" apply "$HOME/rpcs3/patches/rpcs3-ps4.patch"
 
-          if ! ./scripts/configure-rpcs3.sh 2>&1 | tee /tmp/cmake.log; then
+          EXTRA_ARGS=""
+          if [ "${{ github.event.inputs.enable_lto }}" = "true" ]; then
+            EXTRA_ARGS="-DPS4_LTO=thin -DPS4_EXTRA_LINK_OPTIONS=-z norelro"
+          fi
+
+          if ! ./scripts/configure-rpcs3.sh $EXTRA_ARGS 2>&1 | tee /tmp/cmake.log; then
             echo "=== CMAKE ERRORS ==="
             grep -A 6 "CMake Error" /tmp/cmake.log || true
             exit 1
