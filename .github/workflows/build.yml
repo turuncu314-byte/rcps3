@@ -70,14 +70,14 @@ jobs:
             rpcs3-build/build/mesa
             rpcs3-build/mesa-venv
             rpcs3-build/host-tools
-          key: ps4-rpcs3-mesa-v1-${{ hashFiles('repo/scripts/build-mesa.sh') }}
+          key: ps4-rpcs3-mesa-v2-${{ hashFiles('repo/scripts/build-mesa.sh', 'repo/patches/mesa/**', 'repo/port/mesa/**') }}
           restore-keys: |
-            ps4-rpcs3-mesa-v1-
-            ps4-rpcs3-mesa-
+            ps4-rpcs3-mesa-v2-
 
-      - name: Build Mesa if Missing
+      - name: Build PS4 Mesa RADV/GNM
         run: |
-          if [ ! -f "$PSB/build/mesa/src/vulkan/runtime/vk_cmd_queue.h" ] || [ ! -f "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" ]; then
+          if [ ! -f "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" ] || [ ! -f "$PSB/build/mesa/src/vulkan/runtime/vk_cmd_queue.h" ]; then
+            rm -rf "$PSB/src/mesa" "$PSB/src/libdrm" "$PSB/build/mesa"
             mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf" "$PSB/host-tools/bin"
             ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
 
@@ -86,21 +86,25 @@ jobs:
             ln -sf /usr/bin/glslangValidator "$PSB/host-tools/bin/glslangValidator"
 
             GITLAB_HOST="gitlab.freedesktop.org"
-            [ -d "$PSB/src/mesa" ] || git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
-            [ -d "$PSB/src/libdrm" ] || git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
+            GH_HOST="github.com"
+            git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
+            git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
+            git clone --depth 1 "https://${GH_HOST}/iHaiDeeZ/ps4-kit.git" /tmp/ps4-kit
+
+            git -C "$PSB/src/mesa" config user.email "ci@ps4"
+            git -C "$PSB/src/mesa" config user.name "CI"
+            for p in /tmp/ps4-kit/gpu/mesa-patches/*.patch; do
+              [ -e "$p" ] && git -C "$PSB/src/mesa" am -q "$p"
+            done
+            for p in "$HOME/rpcs3/patches/mesa/"*.patch; do
+              [ -e "$p" ] && git -C "$PSB/src/mesa" am -q "$p"
+            done
 
             cd "$HOME/rpcs3"
             chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
             sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
             sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
-
-            ./scripts/build-mesa.sh || true
-            echo "build src/amd/vulkan/libvulkan_radeon.a: phony src/amd/vulkan/libvulkan_radeon.so" >> "$PSB/build/mesa/build.ninja"
-            ./scripts/build-mesa.sh || true
-            OBJS=$(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o" 2>/dev/null || true)
-            if [ -n "$OBJS" ]; then
-              llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $OBJS
-            fi
+            ./scripts/build-mesa.sh setup
           fi
 
       - name: Overlay, Patch, Configure, Build and Package
