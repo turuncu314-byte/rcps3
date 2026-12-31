@@ -148,12 +148,13 @@ jobs:
           # Neutralize all desktop-only 3rdparty & Qt6 checks for PS4 headless/Vulkan build
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
+          find "${{ github.workspace }}" -path "*/3rdparty/qt6.cmake" -exec sh -c 'printf "set(Qt6_FOUND TRUE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/hidapi/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_hidapi INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/rtmidi/CMakeLists.txt" -exec sh -c 'printf "add_library(rtmidi INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/OpenAL/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_openal INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i '/find_package(OpenGL/d; /find_package(GLEW/d; /3rdparty_hidapi/d' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/add_subdirectory(ffmpeg)/message(STATUS "Using cached FFmpeg")/g' {} +
-          find "${{ github.workspace }}" -path "*/rpcs3/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g; /find_package(Qt6/d' {} +
+          find "${{ github.workspace }}" -path "*/rpcs3/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g; /qt6\.cmake/d' {} +
 
           sed -i 's/-G Ninja/-G Ninja -DWITHOUT_QT=ON -DUSE_SYSTEM_FFMPEG=ON -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DUSE_FAUDIO=OFF -DUSE_ALSA=OFF -DUSE_PULSE=OFF -DUSE_LIBEVDEV=OFF -DWITH_QT=OFF -DUSE_QT=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DUSE_SYSTEM_GLEW=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE -DGLEW_FOUND=TRUE/' ./scripts/configure-rpcs3.sh
 
