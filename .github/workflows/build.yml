@@ -145,14 +145,16 @@ jobs:
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
 
-          # Neutralize desktop-only 3rdparty checks (libusb, hidapi, OpenGL, SDL3, OpenAL) for PS4 Vulkan-only build
+          # Neutralize desktop-only 3rdparty checks & use cached FFmpeg
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
           find "${{ github.workspace }}" -path "*/3rdparty/hidapi/CMakeLists.txt" -exec sh -c 'printf "add_library(hidapi INTERFACE)\nadd_library(3rdparty_hidapi ALIAS hidapi)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/OpenAL/CMakeLists.txt" -exec sh -c 'printf "add_library(3rdparty_openal INTERFACE)\n" > "$1"' _ {} \;
           find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i '/find_package(OpenGL/d' {} +
+          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i '/find_package(GLEW/d' {} +
+          find "${{ github.workspace }}" -path "*/3rdparty/CMakeLists.txt" -exec sed -i 's/add_subdirectory(ffmpeg)/message(STATUS "Using cached FFmpeg")/g' {} +
 
-          sed -i 's/-G Ninja/-G Ninja -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE/' ./scripts/configure-rpcs3.sh
+          sed -i 's/-G Ninja/-G Ninja -DUSE_SYSTEM_FFMPEG=ON -DUSE_LIBUSB=OFF -DUSE_HIDAPI=OFF -DUSE_SDL=OFF -DUSE_OPENAL=OFF -DUSE_SYSTEM_OPENAL=OFF -DWITH_OPENGL=OFF -DUSE_OPENGL=OFF -DUSE_SYSTEM_GLEW=OFF -DOpenGL_FOUND=TRUE -DOPENGL_FOUND=TRUE -DGLEW_FOUND=TRUE/' ./scripts/configure-rpcs3.sh
 
           ./scripts/configure-rpcs3.sh
           ./scripts/build-rpcs3.sh
