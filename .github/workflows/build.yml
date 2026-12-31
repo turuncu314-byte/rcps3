@@ -149,8 +149,8 @@ jobs:
           # Provide Elf32_Auxinfo globally in OpenOrbis elf.h (using lowercase Elf32_auxv_t)
           printf "\n#ifndef Elf32_Auxinfo\ntypedef Elf32_auxv_t Elf32_Auxinfo;\n#endif\n" | sudo tee -a /opt/pacbrew/ps4/openorbis/include/elf.h > /dev/null
 
-          # Fix asmjit getpagesizes() missing on PS4 OpenOrbis
-          find "${{ github.workspace }}" -path "*/asmjit/*" -name "virtmem.cpp" -exec sed -i 's/getpagesizes([^)]*)/0/g' {} +
+          # Fix asmjit getpagesizes() missing on PS4 OpenOrbis cleanly
+          find "${{ github.workspace }}" -path "*/asmjit/*" -name "virtmem.cpp" -exec sed -i 's/return (getpagesizes.*/return 0;/g' {} +
 
           # Neutralize all desktop-only 3rdparty & Qt6 checks and provide dummy INTERFACE targets
           find "${{ github.workspace }}" -path "*/3rdparty/*" -name "*.cmake" -exec sed -i 's/FATAL_ERROR/STATUS/g' {} +
