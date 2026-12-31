@@ -142,7 +142,7 @@ jobs:
           sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
           sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
           sed -i 's|build_id="$(git -C "$MESA" rev-parse HEAD)"|build_id="mesa-26.0.8-ps4"|' ./scripts/build-mesa.sh
-          sed -i 's|src/amd/vulkan/libvulkan_radeon.a|src/amd/vulkan/libvulkan_radeon.so|g' ./scripts/build-mesa.sh
+          sed -i 's/libvulkan_radeon\.a/libvulkan_radeon.so/g' ./scripts/build-mesa.sh
           ./scripts/build-mesa.sh
           llvm-ar-21 rcs "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" $(find "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.so.p" -name "*.o")
 
