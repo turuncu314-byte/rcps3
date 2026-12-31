@@ -161,8 +161,9 @@ jobs:
           cd "$HOME/rpcs3"
           ./scripts/clone-rpcs3.sh
 
-          # Provide dummy GL headers with basic typedefs in PS4 sysroot for compile-only RSX header checks
-          mkdir -p "$PS4_SYSROOT/include/GL"
+          # Provide PS4 vm/vm_param.h, FreeBSD mmap flag fallbacks, and dummy GL headers in PS4 sysroot
+          mkdir -p "$PS4_SYSROOT/include/vm" "$PS4_SYSROOT/include/GL"
+          printf "#pragma once\n#ifndef PAGE_SIZE\n#define PAGE_SIZE 16384\n#endif\n#ifndef MAP_ALIGNED_SUPER\n#define MAP_ALIGNED_SUPER 0\n#endif\n#ifndef MAP_NOCORE\n#define MAP_NOCORE 0\n#endif\n#ifndef MAP_PREFAULT_READ\n#define MAP_PREFAULT_READ 0\n#endif\n" > "$PS4_SYSROOT/include/vm/vm_param.h"
           printf "#pragma once\ntypedef unsigned int GLenum;\ntypedef unsigned int GLuint;\ntypedef int GLint;\ntypedef int GLsizei;\ntypedef unsigned char GLboolean;\ntypedef float GLfloat;\ntypedef double GLdouble;\ntypedef void GLvoid;\n" > "$PS4_SYSROOT/include/GL/gl.h"
           cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glew.h"
           cp "$PS4_SYSROOT/include/GL/gl.h" "$PS4_SYSROOT/include/GL/glu.h"
