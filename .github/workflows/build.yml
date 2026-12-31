@@ -180,4 +180,3 @@ jobs:
           path: |
             repo/out/*.pkg
             rpcs3-build/out/*.pkg
- 
