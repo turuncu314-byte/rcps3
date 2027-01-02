@@ -38,6 +38,19 @@ LBP_SERIALS = (
 LBP_CORE = (("SPU Block Size", "Mega"), ("SPU XFloat Accuracy", "Relaxed"), ("SPU loop detection", "false"))
 LBP_VIDEO = (("MSAA", "Disabled"),)
 
+DOD3_SERIALS = "BLUS31197 BLJM61043 NPEB01407 NPUB31251 BCAS20311 NPJB00380 NPHB00633 NPHB00639".split()
+DOD3_CORE = (("SPU Block Size", "Mega"), ("SPU XFloat Accuracy", "Relaxed"), ("SPU loop detection", "false"), ("Preferred SPU Threads", "2"))
+DOD3_VIDEO = (("MSAA", "Disabled"), ("Anisotropic Filter Override", "0"))
+
+DEMONS_SERIALS = "BLUS30443 BLES00932 BCJS30022 BCJS70013 BCAS20071 NPEB01202 NPUB30910 NPJA00102".split()
+DEMONS_CORE = (("SPU Block Size", "Mega"), ("SPU XFloat Accuracy", "Relaxed"), ("SPU loop detection", "false"), ("Preferred SPU Threads", "3"))
+DEMONS_VIDEO = (("MSAA", "Disabled"), ("Write Color Buffers", "true"))
+
+DANTE_SERIALS = "BLES00713 BLES00714 BLUS30405 BLJM60202 NPEB00548 NPEB00549 NPUB30478".split()
+DANTE_CORE = (("SPU Block Size", "Mega"), ("SPU XFloat Accuracy", "Relaxed"), ("SPU loop detection", "false"), ("Preferred SPU Threads", "2"))
+DANTE_VIDEO = (("MSAA", "Disabled"), ("ZCULL accuracy", "Precise"), ("Read Color Buffers", "true"))
+
+
 
 def set_settings(config, block, settings):
     """Sets key/value lines in a block of a per-game YAML config (creates the block if needed)."""
@@ -80,6 +93,25 @@ for serial in LBP_SERIALS:
     config = entry.get("config", "").replace("\r\n", "\n").strip("\n")
     config = set_settings(config, "Video", LBP_VIDEO)
     entry["config"] = set_settings(config, "Core", LBP_CORE)
+
+for serial in DOD3_SERIALS:
+    entry = games.setdefault(serial, {})
+    config = entry.get("config", "").replace("\r\n", "\n").strip("\n")
+    config = set_settings(config, "Video", DOD3_VIDEO)
+    entry["config"] = set_settings(config, "Core", DOD3_CORE)
+
+for serial in DEMONS_SERIALS:
+    entry = games.setdefault(serial, {})
+    config = entry.get("config", "").replace("\r\n", "\n").strip("\n")
+    config = set_settings(config, "Video", DEMONS_VIDEO)
+    entry["config"] = set_settings(config, "Core", DEMONS_CORE)
+
+for serial in DANTE_SERIALS:
+    entry = games.setdefault(serial, {})
+    config = entry.get("config", "").replace("\r\n", "\n").strip("\n")
+    config = set_settings(config, "Video", DANTE_VIDEO)
+    entry["config"] = set_settings(config, "Core", DANTE_CORE)
+
 
 out = os.path.join(HERE, "..", "assets", "config_database.txt")
 os.makedirs(os.path.dirname(out), exist_ok=True)
