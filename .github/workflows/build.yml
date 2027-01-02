@@ -135,7 +135,7 @@ jobs:
 
           EXTRA_ARGS=()
           if [ "${{ github.event.inputs.enable_lto }}" = "true" ]; then
-            EXTRA_ARGS=("-DPS4_LTO=thin" "-DPS4_EXTRA_LINK_OPTIONS=-z norelro")
+            EXTRA_ARGS=("-DPS4_LTO=thin")
           fi
 
           if ! ./scripts/configure-rpcs3.sh "${EXTRA_ARGS[@]}" 2>&1 | tee /tmp/cmake.log; then
