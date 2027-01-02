@@ -58,7 +58,7 @@ find "$STAGE" -type d -empty -delete
 # sceKernelIsNeoMode at run time).
 SFO_ATTR=0
 [ "${RPCS3_NEO:-0}" = 1 ] && SFO_ATTR=0x800000
-PKG="$(SFO_STYLE=homebrew SFO_ATTRIBUTE=$SFO_ATTR DOLPHIN_PS4_MODULES_DIR=/nonexistent "$HERE/make-pkg.sh" "$STAGE" RPCS00001 "RPCS3" "$VERSION" RPCS3 "$PS4_BUILD_ROOT/out" | tail -1)"
+PKG="$(SFO_STYLE=homebrew SFO_ATTRIBUTE=$SFO_ATTR "$HERE/make-pkg.sh" "$STAGE" RPCS00001 "RPCS3" "$VERSION" RPCS3 "$PS4_BUILD_ROOT/out" | tail -1)"
 ls -la "$PKG"
 # a copy next to the repo (E:\PS4 Projects\rpcs3\out), easy to find from Windows; *.pkg is ignored by git
 mkdir -p "$HERE/../out"
