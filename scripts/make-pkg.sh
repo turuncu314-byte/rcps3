@@ -55,8 +55,8 @@ else
     # instead of 1.6, the full GPU); a base PS4 ignores it.
     set_entry APP_TYPE Integer 4 1
     set_entry ATTRIBUTE Integer 4 "${SFO_ATTRIBUTE:-0}"
-    set_entry CATEGORY Utf8 4 gd
-    set_entry SYSTEM_VER Integer 4 0
+    set_entry CATEGORY Utf8 4 gde
+    set_entry SYSTEM_VER Integer 4 0x05050000
 fi
 set_entry APP_VER Utf8 8 "$VERSION"
 set_entry CONTENT_ID Utf8 48 "$CONTENT_ID"
