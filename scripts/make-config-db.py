@@ -50,6 +50,11 @@ DANTE_SERIALS = "BLES00713 BLES00714 BLUS30405 BLJM60202 NPEB00548 NPEB00549 NPU
 DANTE_CORE = (("SPU Block Size", "Mega"), ("SPU XFloat Accuracy", "Relaxed"), ("SPU loop detection", "false"), ("Preferred SPU Threads", "2"))
 DANTE_VIDEO = (("MSAA", "Disabled"), ("ZCULL accuracy", "Precise"), ("Read Color Buffers", "true"))
 
+DMC4_SERIALS = "BLUS30092 BLES00186 BLJM60056 BLAS50040 BLKS20053 BLUS30124".split()
+DMC4_CORE = (("SPU Block Size", "Mega"), ("SPU XFloat Accuracy", "Relaxed"), ("SPU loop detection", "false"), ("Preferred SPU Threads", "2"))
+DMC4_VIDEO = (("MSAA", "Disabled"),)
+
+
 
 
 def set_settings(config, block, settings):
@@ -111,6 +116,13 @@ for serial in DANTE_SERIALS:
     config = entry.get("config", "").replace("\r\n", "\n").strip("\n")
     config = set_settings(config, "Video", DANTE_VIDEO)
     entry["config"] = set_settings(config, "Core", DANTE_CORE)
+
+for serial in DMC4_SERIALS:
+    entry = games.setdefault(serial, {})
+    config = entry.get("config", "").replace("\r\n", "\n").strip("\n")
+    config = set_settings(config, "Video", DMC4_VIDEO)
+    entry["config"] = set_settings(config, "Core", DMC4_CORE)
+
 
 
 out = os.path.join(HERE, "..", "assets", "config_database.txt")

@@ -242,3 +242,11 @@ SPU-702d0205a89d445d15dc0f96548546c4e2e7a59f:
       All:
         All:
           Enabled: true
+
+PPU-83681f6110d33442329073b72b8dc88a2f677172:
+  "Disable Motion Blur":
+    Games:
+      "Demon's Souls":
+        BLUS30443:
+          01.00:
+            Enabled: true
