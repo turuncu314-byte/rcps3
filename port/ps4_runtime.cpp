@@ -223,7 +223,7 @@ mspace createHeap() {
         pthread_mutexattr_destroy(reinterpret_cast<pthread_mutexattr_t*>(attr));
     }
     // rpcs3: direct memory first (see createDirectHeapAway)
-    const size_t directFirst[] = {1024 * MB, 768 * MB, 512 * MB};
+    const size_t directFirst[] = {512 * MB, 384 * MB};
     for (size_t size : directFirst) {
         if (mspace msp = createDirectHeapAway(size))
             return msp;
