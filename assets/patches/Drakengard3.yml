@@ -1,0 +1,26 @@
+Version: 1.2
+PPU-2b393f064786e5895d5a576621deb4c9107a8f0b:
+  Patches:
+    Disable Depth of Field:
+      Patch Version: 1.0
+      Patch: [ [ be32, 0x008b8d98, 0x60000000 ] ]
+PPU-f2f7f7ea0444353884bb715152147c3a29f4e790:
+  Patches:
+    Disable Depth of Field:
+      Patch Version: 1.0
+      Patch: [ [ be32, 0x008b8d08, 0x60000000 ] ]
+PPU-b18834a8f21cd29a091b287a66656a279ccba507:
+  Patches:
+    Disable Depth of Field:
+      Patch Version: 1.0
+      Patch: [ [ be32, 0x008b8068, 0x60000000 ] ]
+PPU-9c04f427625a0064282432e4edfefe9e0956c303:
+  Patches:
+    Disable Depth of Field:
+      Patch Version: 1.0
+      Patch: [ [ be32, 0x008b8008, 0x60000000 ] ]
+PPU-e1a44e5d3fb03a37f0445e92ed13abce8d6efdd4:
+  Patches:
+    Disable Depth of Field:
+      Patch Version: 1.0
+      Patch: [ [ be32, 0x008b8028, 0x60000000 ] ]
