@@ -1,0 +1,13 @@
+Version: 1.2
+
+PPU-83681f6110d33442329073b72b8dc88a2f677172:
+  "Disable Motion Blur":
+    Games:
+      "Demon's Souls":
+        BLUS30443: [ 01.00 ]
+    Author: "illusion"
+    Patch Version: 1.0
+    Group: "Visuals"
+    Notes: "Disables motion blur for better clarity and GPU performance on PS4."
+    Patch:
+      - [ byte, 0x00217e7c, 0x41 ]

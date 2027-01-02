@@ -1,0 +1,156 @@
+name: Build PS4 PKG
+
+on:
+  workflow_dispatch:
+    inputs:
+      pkg_ver:
+        description: 'PKG Version (e.g. 03.29)'
+        required: true
+        default: '03.29'
+      enable_lto:
+        description: 'Enable ThinLTO Optimization'
+        type: boolean
+        required: true
+        default: false
+
+env:
+  OPENORBIS: /opt/pacbrew/ps4/openorbis
+  PS4_BUILD_ROOT: ${{ github.workspace }}/rpcs3-build
+  PSB: ${{ github.workspace }}/rpcs3-build
+  PS4_SYSROOT: ${{ github.workspace }}/rpcs3-build/sysroot
+  JOBS: 4
+
+jobs:
+  build-pkg:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Fork
+        uses: actions/checkout@v4
+        with:
+          path: repo
+
+      - name: Setup SDK and Compilers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            build-essential cmake ninja-build git curl wget ca-certificates \
+            pacman-package-manager makepkg libarchive-tools \
+            autoconf libtool automake pkg-config nasm perl python3 python3-venv \
+            gnupg glslang-tools > /dev/null
+
+          LLVM_HOST="apt.llvm.org"
+          wget -qO- "https://${LLVM_HOST}/llvm-snapshot.gpg.key" | sudo tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc > /dev/null
+          echo "deb http://${LLVM_HOST}/noble/ llvm-toolchain-noble-21 main" | sudo tee /etc/apt/sources.list.d/llvm-21.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-21 lld-21 llvm-21 libclang-21-dev > /dev/null
+
+          mkdir -p "$HOME/.local/bin"
+          ln -sf /usr/bin/clang-scan-deps-21 "$HOME/.local/bin/clang-scan-deps-21"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          sudo mkdir -p /var/lib/pacman
+          sudo pacman-key --init > /dev/null 2>&1 || true
+          PAC_HOST="pacman.mydedibox.fr"
+          printf "\n[pacbrew]\nSigLevel = Optional TrustAll\nServer = https://${PAC_HOST}/pacbrew/packages/\n" | sudo tee -a /etc/pacman.conf > /dev/null
+          sudo pacman --noconfirm -Sy > /dev/null
+          sudo pacman --noconfirm -S ps4-openorbis > /dev/null
+
+      - name: Restore Sysroot and Deps Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            rpcs3-build/sysroot
+            rpcs3-build/build/deps
+          key: ps4-rpcs3-llvm-deps-v1-${{ hashFiles('repo/toolchain/**', 'repo/scripts/build-deps.sh', 'repo/scripts/build-llvm.sh') }}
+          restore-keys: |
+            ps4-rpcs3-llvm-deps-v1-
+            ps4-rpcs3-sysroot-
+
+      - name: Restore Mesa Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            rpcs3-build/src/mesa
+            rpcs3-build/src/libdrm
+            rpcs3-build/build/mesa
+            rpcs3-build/mesa-venv
+            rpcs3-build/host-tools
+          key: ps4-rpcs3-mesa-v2-${{ hashFiles('repo/scripts/build-mesa.sh', 'repo/patches/mesa/**', 'repo/port/mesa/**') }}
+          restore-keys: |
+            ps4-rpcs3-mesa-v2-
+
+      - name: Build PS4 Mesa RADV/GNM
+        run: |
+          if [ ! -f "$PSB/build/mesa/src/amd/vulkan/libvulkan_radeon.a" ] || [ ! -f "$PSB/build/mesa/src/vulkan/runtime/vk_cmd_queue.h" ]; then
+            rm -rf "$PSB/src/mesa" "$PSB/src/libdrm" "$PSB/build/mesa"
+            mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf" "$PSB/host-tools/bin"
+            ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
+
+            python3 -m venv "$PSB/mesa-venv"
+            "$PSB/mesa-venv/bin/pip" install -q --upgrade pip meson mako pyyaml packaging setuptools
+            ln -sf /usr/bin/glslangValidator "$PSB/host-tools/bin/glslangValidator"
+
+            GITLAB_HOST="gitlab.freedesktop.org"
+            GH_HOST="github.com"
+            git clone --depth 1 --branch mesa-26.0.8 "https://${GITLAB_HOST}/mesa/mesa.git" "$PSB/src/mesa"
+            git clone --depth 1 --branch libdrm-2.4.125 "https://${GITLAB_HOST}/mesa/drm.git" "$PSB/src/libdrm"
+            git clone --depth 1 "https://${GH_HOST}/iHaiDeeZ/ps4-kit.git" /tmp/ps4-kit
+
+            git -C "$PSB/src/mesa" config user.email "ci@ps4"
+            git -C "$PSB/src/mesa" config user.name "CI"
+            for p in /tmp/ps4-kit/gpu/mesa-patches/*.patch; do
+              [ -e "$p" ] && git -C "$PSB/src/mesa" am -q "$p"
+            done
+            for p in "$HOME/rpcs3/patches/mesa/"*.patch; do
+              [ -e "$p" ] && git -C "$PSB/src/mesa" am -q "$p"
+            done
+
+            cd "$HOME/rpcs3"
+            chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
+            sed -i 's/for name in libdrm_amdgpu; do/for name in libdrm libdrm_amdgpu; do/' ./scripts/build-mesa.sh
+            sed -i 's|rm -f "$pc/libdrm.pc"|true|' ./scripts/build-mesa.sh
+            ./scripts/build-mesa.sh setup
+          fi
+
+      - name: Overlay, Patch, Configure, Build and Package
+        run: |
+          set -o pipefail
+          mkdir -p "$PSB/src" "$PSB/build" "$PSB/out" "$PSB/logs" "$PSB/oelf"
+          ln -sfn "${{ github.workspace }}/repo" "$HOME/rpcs3"
+          cd "$HOME/rpcs3"
+          chmod +x scripts/*.sh toolchain/*.sh toolchain/bin/* 2>/dev/null || true
+
+          ./toolchain/rpcs3-overlay.sh
+
+          GH_HOST="github.com"
+          BASE_COMMIT=$(grep -oE '[0-9a-f]{40}' "$HOME/rpcs3/patches/BASE.txt" | head -n 1)
+          echo "Using BASE_COMMIT: $BASE_COMMIT"
+
+          git clone --filter=blob:none "https://${GH_HOST}/RPCS3/rpcs3.git" "$PSB/src/rpcs3"
+          git -C "$PSB/src/rpcs3" checkout -B ps4 "$BASE_COMMIT"
+
+          skip='^3rdparty/(llvm/llvm|ffmpeg|qt|libsdl-org|OpenAL|discord-rpc|opencv|feralinteractive|curl|MoltenVK)'
+          git -C "$PSB/src/rpcs3" config -f .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}' | grep -Ev "$skip" | xargs -r git -C "$PSB/src/rpcs3" submodule update --init --depth 1 --
+          git -C "$PSB/src/rpcs3" apply "$HOME/rpcs3/patches/rpcs3-ps4.patch"
+
+          EXTRA_ARGS=()
+          if [ "${{ github.event.inputs.enable_lto }}" = "true" ]; then
+            EXTRA_ARGS=("-DPS4_LTO=thin" "-DPS4_EXTRA_LINK_OPTIONS=-z norelro")
+          fi
+
+          if ! ./scripts/configure-rpcs3.sh "${EXTRA_ARGS[@]}" 2>&1 | tee /tmp/cmake.log; then
+            echo "=== CMAKE ERRORS ==="
+            grep -A 6 "CMake Error" /tmp/cmake.log || true
+            exit 1
+          fi
+
+          ./scripts/build-rpcs3.sh
+          RPCS3_VERSION="${{ github.event.inputs.pkg_ver }}" ./scripts/package-rpcs3.sh
+
+      - name: Upload PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpcs3-ps4-v${{ github.event.inputs.pkg_ver }}
+          path: |
+            repo/out/*.pkg
+            rpcs3-build/out/*.pkg

@@ -242,3 +242,43 @@ SPU-702d0205a89d445d15dc0f96548546c4e2e7a59f:
       All:
         All:
           Enabled: true
+
+PPU-83681f6110d33442329073b72b8dc88a2f677172:
+  "Disable Motion Blur":
+    Games:
+      "Demon's Souls":
+        BLUS30443:
+          01.00:
+            Enabled: true
+
+# Drakengard 3 speed patches (assets/patches/Drakengard3.yml).
+PPU-2b393f064786e5895d5a576621deb4c9107a8f0b:
+  "Disable Depth of Field":
+    "Drakengard 3":
+      BLUS31197:
+        All:
+          Enabled: true
+PPU-f2f7f7ea0444353884bb715152147c3a29f4e790:
+  "Disable Depth of Field":
+    "Drakengard 3":
+      BLUS31197:
+        All:
+          Enabled: true
+PPU-b18834a8f21cd29a091b287a66656a279ccba507:
+  "Disable Depth of Field":
+    "Drakengard 3":
+      NPUB31251:
+        All:
+          Enabled: true
+PPU-9c04f427625a0064282432e4edfefe9e0956c303:
+  "Disable Depth of Field":
+    "Drakengard 3":
+      NPUB31251:
+        All:
+          Enabled: true
+PPU-e1a44e5d3fb03a37f0445e92ed13abce8d6efdd4:
+  "Disable Depth of Field":
+    "Drakengard 3":
+      NPEB01407:
+        All:
+          Enabled: true

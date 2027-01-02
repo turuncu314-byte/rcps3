@@ -5087,8 +5087,18 @@ Input/Output:
 Core:
   PPU Decoder: Interpreter (static)
 @@ BLUS31197
+Core:
+  SPU Block Size: Mega
+  SPU XFloat Accuracy: Approximate
+  Preferred SPU Threads: 2
+  SPU loop detection: false
 Video:
+  Resolution Scale: 75
+  MSAA: Disabled
   Anisotropic Filter Override: 0
+  Write Color Buffers: false
+  Accurate ZCULL stats: false
+  Relaxed ZCULL Sync: true
 @@ BLUS31201
 Video:
   Read Color Buffers: true
@@ -6746,8 +6756,18 @@ Video:
 Core:
   SPU Decoder: Recompiler (ASMJIT)
 @@ NPEB01407
+Core:
+  SPU Block Size: Mega
+  SPU XFloat Accuracy: Approximate
+  Preferred SPU Threads: 2
+  SPU loop detection: false
 Video:
+  Resolution Scale: 75
+  MSAA: Disabled
   Anisotropic Filter Override: 0
+  Write Color Buffers: false
+  Accurate ZCULL stats: false
+  Relaxed ZCULL Sync: true
 @@ NPEB01412
 Video:
   Read Color Buffers: true
@@ -9906,8 +9926,18 @@ Video:
 Video:
   Write Color Buffers: true
 @@ NPUB31251
+Core:
+  SPU Block Size: Mega
+  SPU XFloat Accuracy: Approximate
+  Preferred SPU Threads: 2
+  SPU loop detection: false
 Video:
+  Resolution Scale: 75
+  MSAA: Disabled
   Anisotropic Filter Override: 0
+  Write Color Buffers: false
+  Accurate ZCULL stats: false
+  Relaxed ZCULL Sync: true
 @@ NPUB31252
 Video:
   Read Color Buffers: true
@@ -10726,3 +10756,17 @@ Video:
 @@ NPUB91038
 Core:
   PPU Decoder: Interpreter (static)
+
+@@ BLJM60132
+Core:
+  SPU Block Size: Mega
+  SPU XFloat Accuracy: Relaxed
+  SPU loop detection: false
+  Preferred SPU Threads: 3
+Video:
+  Resolution Scale: 75
+  Anisotropic Filter Override: 0
+  MSAA: Disabled
+  Write Color Buffers: true
+  Accurate ZCULL stats: false
+  Relaxed ZCULL Sync: true
